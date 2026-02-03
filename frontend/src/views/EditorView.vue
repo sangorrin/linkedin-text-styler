@@ -26,19 +26,20 @@
           <div class="mt-4 flex flex-wrap gap-3">
             <button
               @click="showSaveModal = true"
-              class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+              :disabled="!editorHasContent"
+              class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
               💾 Save Draft
             </button>
-            <button
-              @click="copyToClipboard"
-              class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              📋 Copy to Clipboard
-            </button>
+            <CopyButton
+              :content="editorContent"
+              @copy-success="handleCopySuccess"
+              @copy-error="handleCopyError"
+            />
             <button
               @click="clearEditor"
-              class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              :disabled="!editorHasContent"
+              class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
               🗑️ Clear
             </button>
@@ -94,6 +95,7 @@ import FontToolbar from '../components/FontToolbar.vue';
 import IconToolbar from '../components/IconToolbar.vue';
 import Editor from '../components/Editor.vue';
 import HistoryList from '../components/HistoryList.vue';
+import CopyButton from '../components/CopyButton.vue';
 import apiClient from '../api/client.js';
 
 export default {
@@ -102,7 +104,8 @@ export default {
     FontToolbar,
     IconToolbar,
     Editor,
-    HistoryList
+    HistoryList,
+    CopyButton
   },
   data() {
     return {
@@ -110,37 +113,42 @@ export default {
       messageClass: '',
       showSaveModal: false,
       draftName: '',
-      saving: false
+      saving: false,
+      editorContent: ''
     };
+  },
+  computed: {
+    editorHasContent() {
+      return this.editorContent && this.editorContent.trim().length > 0;
+    }
   },
   methods: {
     handleApplyFont(fontKey) {
       this.$refs.editor.applyFont(fontKey);
+      this.updateEditorContent();
     },
 
     handleInsertIcon(icon) {
       this.$refs.editor.insertIcon(icon);
+      this.updateEditorContent();
     },
 
-    async copyToClipboard() {
-      const content = this.$refs.editor.getContent();
+    updateEditorContent() {
+      this.editorContent = this.$refs.editor.getContent();
+    },
 
-      if (!content) {
-        this.showMessage('Nothing to copy!', 'warning');
-        return;
-      }
+    handleCopySuccess() {
+      this.showMessage('✅ Copied to clipboard! Ready to paste in LinkedIn', 'success');
+    },
 
-      try {
-        await navigator.clipboard.writeText(content);
-        this.showMessage('✅ Copied to clipboard!', 'success');
-      } catch (err) {
-        this.showMessage('❌ Failed to copy', 'error');
-      }
+    handleCopyError() {
+      this.showMessage('❌ Failed to copy. Please try again', 'error');
     },
 
     clearEditor() {
       if (confirm('Clear all content?')) {
         this.$refs.editor.clear();
+        this.editorContent = '';
         this.showMessage('Content cleared', 'success');
       }
     },
@@ -181,6 +189,7 @@ export default {
 
     loadHistory(history) {
       this.$refs.editor.setContent(history.content);
+      this.editorContent = history.content;
       this.showMessage(`Loaded: ${history.name}`, 'success');
     },
 
@@ -196,6 +205,13 @@ export default {
         this.message = '';
       }, 3000);
     }
+  },
+  mounted() {
+    // Watch for editor content changes
+    setInterval(() => {
+      this.updateEditorContent();
+    }, 500);
   }
 };
+
 </script>

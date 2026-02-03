@@ -1,22 +1,30 @@
 <template>
   <div class="editor-container">
     <!-- Main Editor -->
-    <div class="editor-wrapper bg-white border border-gray-300 rounded-lg p-4 min-h-[300px]">
+    <div class="editor-wrapper bg-white border-2 border-gray-300 rounded-lg p-4 min-h-[300px] shadow-sm hover:border-blue-400 transition-colors">
       <div
         ref="editor"
         contenteditable="true"
         @input="updateContent"
         @mouseup="saveSelection"
         @keyup="saveSelection"
-        class="editor-content outline-none min-h-[280px] text-lg leading-relaxed"
+        class="editor-content outline-none min-h-[280px] text-lg leading-relaxed focus:ring-0"
         placeholder="Type your text here..."
       ></div>
     </div>
 
     <!-- Preview Pane -->
-    <div class="preview-wrapper mt-4 bg-gray-50 border border-gray-300 rounded-lg p-4 min-h-[200px]">
-      <h3 class="text-sm font-semibold text-gray-600 mb-2">Preview:</h3>
-      <div class="preview-content text-lg leading-relaxed whitespace-pre-wrap">{{ content }}</div>
+    <div class="preview-wrapper mt-4 bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-300 rounded-lg p-4 min-h-[200px] shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center">
+          <span class="mr-2">👁️</span> Preview
+        </h3>
+        <span class="text-xs text-gray-500">{{ content.length }} characters</span>
+      </div>
+      <div class="preview-content text-lg leading-relaxed whitespace-pre-wrap break-words">
+        <span v-if="!content" class="text-gray-400 italic">Your styled text will appear here...</span>
+        <span v-else>{{ content }}</span>
+      </div>
     </div>
   </div>
 </template>

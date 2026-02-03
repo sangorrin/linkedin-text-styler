@@ -387,7 +387,7 @@ DELETE /api/history/{id}/          # Delete draft
 - [x] **Step 4:** Vue 3 application loads without console errors
 - [x] **Step 5:** Font transformation and icon insertion functional in editor
 - [x] **Step 6:** Full auth flow works, named history saves and loads correctly
-- [ ] **Step 7:** Copy-paste to LinkedIn renders all Unicode perfectly
+- [x] **Step 7:** Copy-paste to LinkedIn renders all Unicode perfectly
 
 ## ⏱️ Time Estimates
 
