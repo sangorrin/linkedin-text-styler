@@ -385,7 +385,7 @@ DELETE /api/history/{id}/          # Delete draft
 - [x] **Step 2:** Django admin displays History model with all fields
 - [x] **Step 3:** DRF browsable API accessible with authentication working
 - [x] **Step 4:** Vue 3 application loads without console errors
-- [ ] **Step 5:** Font transformation and icon insertion functional in editor
+- [x] **Step 5:** Font transformation and icon insertion functional in editor
 - [ ] **Step 6:** Full auth flow works, named history saves and loads correctly
 - [ ] **Step 7:** Copy-paste to LinkedIn renders all Unicode perfectly
 
