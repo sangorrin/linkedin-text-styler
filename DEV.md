@@ -118,3 +118,46 @@ curl http://localhost:8000/api/history/ \
 - JWT token endpoint returns access and refresh tokens
 - History endpoint requires authentication (401 without token)
 - Empty array returned for authenticated user with no histories
+
+---
+
+## Step 4: Vue Frontend Foundation
+
+### Directory Created
+- `frontend/` - Vue 3 project with Vite
+
+### Files Created/Modified
+1. `frontend/tailwind.config.js` - TailwindCSS configuration
+2. `frontend/postcss.config.js` - PostCSS configuration
+3. `frontend/src/style.css` - Replaced with Tailwind directives
+4. `frontend/src/api/client.js` - Axios client with JWT interceptors
+
+### Commands Executed
+```bash
+cd /Users/dsl/Desktop/DJANGO_LINKEDIN
+
+# Create Vue 3 project with Vite
+npm create vite@latest frontend -- --template vue
+
+cd frontend
+
+# Install dependencies
+npm install axios
+npm install -D tailwindcss postcss autoprefixer @tailwindcss/forms
+
+# Start dev server
+npm run dev
+```
+
+### Axios Client Features
+- Base URL: http://localhost:8000
+- Request interceptor adds JWT access token to Authorization header
+- Response interceptor handles 401 errors:
+  - Attempts to refresh access token using refresh token
+  - Retries original request with new token
+  - Redirects to login if refresh fails
+
+### Verification
+- Vue app running on http://localhost:5173
+- No console errors
+- TailwindCSS loaded (check browser dev tools)
