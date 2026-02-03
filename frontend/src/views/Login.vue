@@ -1,0 +1,92 @@
+<template>
+  <div class="min-h-screen bg-gray-100 flex items-center justify-center px-4">
+    <div class="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
+      <h1 class="text-3xl font-bold text-gray-900 mb-6 text-center">Login</h1>
+
+      <form @submit.prevent="handleLogin">
+        <div class="mb-4">
+          <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+            Username
+          </label>
+          <input
+            id="username"
+            v-model="username"
+            type="text"
+            required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div class="mb-6">
+          <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+            Password
+          </label>
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div v-if="error" class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+          {{ error }}
+        </div>
+
+        <button
+          type="submit"
+          :disabled="loading"
+          class="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400"
+        >
+          {{ loading ? 'Logging in...' : 'Login' }}
+        </button>
+      </form>
+
+      <p class="mt-4 text-center text-sm text-gray-600">
+        Don't have an account?
+        <a href="/register" class="text-blue-600 hover:underline">Register</a>
+      </p>
+    </div>
+  </div>
+</template>
+
+<script>
+import apiClient from '../api/client.js';
+
+export default {
+  name: 'Login',
+  data() {
+    return {
+      username: '',
+      password: '',
+      error: '',
+      loading: false
+    };
+  },
+  methods: {
+    async handleLogin() {
+      this.error = '';
+      this.loading = true;
+
+      try {
+        const response = await apiClient.post('/api/auth/token/', {
+          username: this.username,
+          password: this.password
+        });
+
+        const { access, refresh } = response.data;
+        localStorage.setItem('access_token', access);
+        localStorage.setItem('refresh_token', refresh);
+
+        // Redirect to editor
+        window.location.href = '/';
+      } catch (err) {
+        this.error = err.response?.data?.detail || 'Invalid credentials';
+      } finally {
+        this.loading = false;
+      }
+    }
+  }
+};
+</script>

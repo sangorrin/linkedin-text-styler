@@ -207,3 +207,65 @@ npm run dev
 - Click an emoji button
 - Verify emoji appears at cursor position
 - Check preview pane shows formatted output
+
+---
+
+## Step 6: Authentication + History Integration
+
+### Backend Files Created
+1. `backend/history/auth_views.py` - Custom register endpoint
+
+### Backend Files Modified
+1. `backend/config/urls.py` - Added register endpoint
+
+### Frontend Files Created
+1. `frontend/src/views/Login.vue` - Login page
+2. `frontend/src/views/Register.vue` - Registration page
+3. `frontend/src/router/index.js` - Vue Router with auth guard
+4. `frontend/src/components/HistoryList.vue` - Saved drafts list
+
+### Frontend Files Modified
+1. `frontend/src/main.js` - Added router
+2. `frontend/src/App.vue` - Use router-view
+3. `frontend/src/views/EditorView.vue` - Added save/load functionality
+
+### Commands Executed
+```bash
+cd frontend
+npm install vue-router
+```
+
+### Router Configuration
+- `/` - EditorView (requires auth)
+- `/login` - Login page
+- `/register` - Register page
+- Auth guard redirects to login if no token
+- Prevents logged-in users from accessing login/register
+
+### Authentication Flow
+1. User registers at `/register`
+2. Auto-login after registration
+3. JWT tokens stored in localStorage
+4. Access token in Authorization header
+5. Auto-refresh on 401 (token expired)
+6. Logout clears tokens and redirects to login
+
+### History Features
+- Save drafts with custom names
+- List all user's saved drafts
+- Load draft into editor
+- Delete drafts
+- Auto-refresh list after save
+- User-specific filtering (backend)
+
+### Verification
+1. Navigate to http://localhost:5173 (should redirect to /login)
+2. Register new account
+3. Auto-redirected to editor
+4. Create styled text with fonts and icons
+5. Click "Save Draft" and enter name
+6. Verify draft appears in right sidebar
+7. Click "Load" to restore content
+8. Click "Delete" to remove draft
+9. Logout and login again
+10. Verify drafts persist
