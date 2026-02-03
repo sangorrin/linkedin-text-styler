@@ -72,3 +72,49 @@ docker-compose exec web python manage.py shell -c "from django.contrib.auth.mode
 - Navigate to http://localhost:8000/admin
 - Login with admin/admin
 - History model visible in admin interface
+
+---
+
+## Step 3: DRF API Implementation
+
+### Files Created
+1. `backend/history/serializers.py` - HistorySerializer
+2. `backend/history/urls.py` - DRF router with history endpoint
+
+### Files Modified
+1. `backend/history/views.py` - HistoryViewSet with user filtering
+2. `backend/config/urls.py` - Added JWT and API endpoints
+
+### API Endpoints
+```
+POST   /api/auth/token/            # Get JWT tokens
+POST   /api/auth/token/refresh/    # Refresh access token
+GET    /api/history/               # List user's drafts
+POST   /api/history/               # Create new draft
+GET    /api/history/{id}/          # Retrieve specific draft
+PUT    /api/history/{id}/          # Update draft
+DELETE /api/history/{id}/          # Delete draft
+```
+
+### Key Implementation Details
+- ViewSet filters queryset to only current user's histories
+- Serializer auto-assigns user on create
+- JWT authentication required for all history endpoints
+- User field is read-only in serializer
+
+### Verification Commands
+```bash
+# Get JWT tokens
+curl -X POST http://localhost:8000/api/auth/token/ \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+
+# Access protected endpoint
+curl http://localhost:8000/api/history/ \
+  -H "Authorization: Bearer <access_token>"
+```
+
+### Verification
+- JWT token endpoint returns access and refresh tokens
+- History endpoint requires authentication (401 without token)
+- Empty array returned for authenticated user with no histories
