@@ -34,3 +34,41 @@ docker-compose up -d
 - Django responding on http://localhost:8000
 - PostgreSQL running on port 5432
 - No database connection errors
+
+---
+
+## Step 2: Models + Database Setup
+
+### Files Modified
+1. `backend/history/models.py` - Created History model
+2. `backend/history/admin.py` - Registered model in admin
+
+### Model Definition
+```python
+class History(models.Model):
+    user = ForeignKey(User, on_delete=CASCADE)
+    name = CharField(max_length=100)
+    content = TextField()
+    created_at = DateTimeField(auto_now_add=True)
+    updated_at = DateTimeField(auto_now=True)
+```
+
+### Commands Executed
+```bash
+cd backend
+
+# Create migrations
+docker-compose exec web python manage.py makemigrations
+
+# Apply migrations
+docker-compose exec web python manage.py migrate
+
+# Create superuser (username: admin, password: admin)
+docker-compose exec web python manage.py createsuperuser --username admin --email admin@test.com --no-input
+docker-compose exec web python manage.py shell -c "from django.contrib.auth.models import User; u = User.objects.get(username='admin'); u.set_password('admin'); u.save()"
+```
+
+### Verification
+- Navigate to http://localhost:8000/admin
+- Login with admin/admin
+- History model visible in admin interface

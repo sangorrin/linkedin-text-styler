@@ -381,8 +381,8 @@ DELETE /api/history/{id}/          # Delete draft
 
 ## ✅ Success Criteria Per Step
 
-- [ ] **Step 1:** Django responds on http://localhost:8000 with no database errors
-- [ ] **Step 2:** Django admin displays History model with all fields
+- [x] **Step 1:** Django responds on http://localhost:8000 with no database errors
+- [x] **Step 2:** Django admin displays History model with all fields
 - [ ] **Step 3:** DRF browsable API accessible with authentication working
 - [ ] **Step 4:** Vue 3 application loads without console errors
 - [ ] **Step 5:** Font transformation and icon insertion functional in editor
