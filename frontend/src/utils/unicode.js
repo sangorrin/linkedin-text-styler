@@ -338,16 +338,23 @@ export function transformText(text, fontKey = 'sansSerif', styles = {}) {
 
 /**
  * Toggle a specific style on text
- * Strips all existing styles, then applies only the requested style
+ * If the text already has this style, strip everything to plain text
+ * If not, strip all styles and apply only this style
  * @param {string} text - The selected text
  * @param {string} style - 'bold', 'italic', 'underline', or 'strikethrough'
  * @param {string} fontKey - Current font to use
  */
 export function toggleStyle(text, style, fontKey = 'sansSerif') {
-  // Start fresh: convert to plain text first
-  const plainText = toPlainText(text);
+  // Detect current styles
+  const currentStyles = detectStyles(text);
 
-  // Apply only the requested style
+  // If the text already has this style, toggle it OFF (return plain text)
+  if (currentStyles[style]) {
+    return toPlainText(text);
+  }
+
+  // Otherwise, strip all styles and apply only the requested style
+  const plainText = toPlainText(text);
   const newStyles = {
     bold: style === 'bold',
     italic: style === 'italic',
