@@ -3,7 +3,7 @@
     <div class="bg-white rounded-lg shadow-2xl p-6 w-full max-w-2xl mx-4">
       <h2 class="text-2xl font-bold mb-4 text-gray-800">AI Assistant</h2>
 
-      <div class="space-y-4">
+      <form @submit.prevent="handleGenerate" autocomplete="off" class="space-y-4">
         <!-- LLM Provider, Model, and API Key Row -->
         <div class="flex gap-3">
           <div class="w-1/4">
@@ -41,7 +41,10 @@
             <input
               v-model="apiKey"
               type="password"
+              name="api-key"
               placeholder="Enter your API key"
+              autocomplete="one-time-code"
+              data-form-type="other"
               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -68,25 +71,26 @@
           <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
           <span class="ml-3 text-gray-600">Generating content...</span>
         </div>
-      </div>
 
-      <!-- Buttons -->
-      <div class="flex justify-end gap-3 mt-6">
-        <button
-          @click="$emit('close')"
-          :disabled="isLoading"
-          class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Cancel
-        </button>
-        <button
-          @click="handleGenerate"
-          :disabled="!canGenerate || isLoading"
-          class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Generate
-        </button>
-      </div>
+        <!-- Buttons -->
+        <div class="flex justify-end gap-3 mt-6">
+          <button
+            type="button"
+            @click="$emit('close')"
+            :disabled="isLoading"
+            class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            :disabled="!canGenerate || isLoading"
+            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Generate
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </template>
