@@ -33,14 +33,42 @@
         :class="['toolbar-icon-button', alignment === 'left' ? 'active' : '']"
         title="Align Left"
       >
-        ←
+        <svg
+          class="w-4 h-4"
+          width="16"
+          height="16"
+          style="min-width: 16px; min-height: 16px;"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="14" y2="12" />
+          <line x1="4" y1="18" x2="18" y2="18" />
+        </svg>
       </button>
       <button
         @click="setAlignment('right')"
         :class="['toolbar-icon-button', alignment === 'right' ? 'active' : '']"
         title="Align Right"
       >
-        →
+        <svg
+          class="w-4 h-4"
+          width="16"
+          height="16"
+          style="min-width: 16px; min-height: 16px;"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="10" y1="12" x2="20" y2="12" />
+          <line x1="6" y1="18" x2="20" y2="18" />
+        </svg>
       </button>
 
       <div class="w-px h-6 bg-gray-300"></div>
