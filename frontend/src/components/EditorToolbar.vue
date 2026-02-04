@@ -25,55 +25,6 @@
         </MenuItems>
       </Menu>
 
-      <!-- Font Size Dropdown -->
-      <Menu as="div" class="relative">
-        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1">
-          <span>{{ fontSize }}px</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </MenuButton>
-        <MenuItems class="absolute left-0 mt-1 w-24 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
-          <MenuItem v-for="size in fontSizes" :key="size" v-slot="{ active }">
-            <button
-              @click="fontSize = size"
-              :class="[
-                'w-full text-left px-4 py-2 text-sm',
-                active ? 'bg-blue-50' : '',
-                fontSize === size ? 'bg-blue-100 font-semibold' : ''
-              ]"
-            >
-              {{ size }}
-            </button>
-          </MenuItem>
-        </MenuItems>
-      </Menu>
-
-      <div class="w-px h-6 bg-gray-300"></div>
-
-      <!-- Bold, Italic, Underline -->
-      <button
-        @click="toggleFormat('bold')"
-        :class="['toolbar-icon-button', isFormatActive('bold') ? 'active' : '']"
-        title="Bold"
-      >
-        <strong>B</strong>
-      </button>
-      <button
-        @click="toggleFormat('italic')"
-        :class="['toolbar-icon-button', isFormatActive('italic') ? 'active' : '']"
-        title="Italic"
-      >
-        <em>I</em>
-      </button>
-      <button
-        @click="toggleFormat('underline')"
-        :class="['toolbar-icon-button', isFormatActive('underline') ? 'active' : '']"
-        title="Underline"
-      >
-        <u>U</u>
-      </button>
-
       <div class="w-px h-6 bg-gray-300"></div>
 
       <!-- Text Alignment -->
@@ -82,38 +33,57 @@
         :class="['toolbar-icon-button', alignment === 'left' ? 'active' : '']"
         title="Align Left"
       >
-        ☰
-      </button>
-      <button
-        @click="setAlignment('center')"
-        :class="['toolbar-icon-button', alignment === 'center' ? 'active' : '']"
-        title="Align Center"
-      >
-        ☷
+        ←
       </button>
       <button
         @click="setAlignment('right')"
         :class="['toolbar-icon-button', alignment === 'right' ? 'active' : '']"
         title="Align Right"
       >
-        ☰
+        →
       </button>
 
       <div class="w-px h-6 bg-gray-300"></div>
 
       <!-- Emoji/Icon Picker -->
-      <Menu as="div" class="relative">
-        <MenuButton class="toolbar-icon-button" title="Insert Emoji">
+      <div class="relative">
+        <button
+          @click="showEmojiPicker = !showEmojiPicker"
+          class="toolbar-icon-button"
+          title="Insert Emoji"
+        >
           😀
+        </button>
+        <div
+          v-if="showEmojiPicker"
+          class="absolute left-0 mt-1 z-50"
+          @click.stop
+        >
+          <div class="bg-white border border-gray-300 rounded-lg shadow-xl">
+            <emoji-picker
+              ref="emojiPicker"
+              @emoji-click="handleEmojiClick"
+            ></emoji-picker>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-px h-6 bg-gray-300"></div>
+
+      <!-- List Items Dropdown -->
+      <Menu as="div" class="relative">
+        <MenuButton class="toolbar-icon-button" title="Insert List Item">
+          {{ listItems[0].char }}
         </MenuButton>
-        <MenuItems class="absolute left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10 p-3 max-h-80 overflow-y-auto w-80">
-          <MenuItem v-for="emoji in commonEmojis" :key="emoji" v-slot="{ close }">
+        <MenuItems class="absolute left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10 p-2 max-h-80 overflow-y-auto">
+          <MenuItem v-for="item in listItems" :key="item.char" v-slot="{ close }">
             <button
-              @click="insertEmoji(emoji); close()"
-              class="text-2xl hover:bg-gray-100 rounded p-1 transition-colors inline-block"
+              @click="insertListItem(item.char); close()"
+              class="flex items-center gap-3 w-full text-left px-3 py-2 hover:bg-gray-100 rounded transition-colors"
               type="button"
             >
-              {{ emoji }}
+              <span class="text-xl w-6 text-center">{{ item.char }}</span>
+              <span class="text-sm text-gray-700">{{ item.name }}</span>
             </button>
           </MenuItem>
         </MenuItems>
@@ -121,61 +91,16 @@
 
       <div class="w-px h-6 bg-gray-300"></div>
 
-      <!-- Text Color -->
-      <div class="relative">
+      <!-- Image Upload -->
+      <label class="toolbar-icon-button cursor-pointer" title="Attach Image">
+        📎
         <input
-          type="color"
-          v-model="textColor"
-          class="w-8 h-8 cursor-pointer"
-          title="Text Color"
+          type="file"
+          accept="image/*"
+          @change="handleImageUpload"
+          class="hidden"
         />
-      </div>
-
-      <!-- Background Color -->
-      <div class="relative">
-        <input
-          type="color"
-          v-model="backgroundColor"
-          class="w-8 h-8 cursor-pointer"
-          title="Background Color"
-        />
-      </div>
-
-      <div class="w-px h-6 bg-gray-300"></div>
-
-      <!-- Lists -->
-      <button
-        @click="insertList('numbered')"
-        class="toolbar-icon-button"
-        title="Numbered List"
-      >
-        1.
-      </button>
-      <button
-        @click="insertList('bulleted')"
-        class="toolbar-icon-button"
-        title="Bulleted List"
-      >
-        •
-      </button>
-      <button
-        @click="insertList('checkbox')"
-        class="toolbar-icon-button"
-        title="Checkbox List"
-      >
-        ☑
-      </button>
-
-      <div class="w-px h-6 bg-gray-300"></div>
-
-      <!-- Clear Formatting -->
-      <button
-        @click="clearFormatting"
-        class="toolbar-button px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-        title="Clear Formatting"
-      >
-        Clear
-      </button>
+      </label>
     </div>
   </div>
 </template>
@@ -183,6 +108,7 @@
 <script>
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
 import { getAvailableFonts } from '../utils/unicode.js';
+import 'emoji-picker-element';
 
 export default {
   name: 'EditorToolbar',
@@ -194,51 +120,61 @@ export default {
   },
   data() {
     return {
-      fonts: getAvailableFonts(),
+      fonts: { normal: 'Normal', ...getAvailableFonts() },
       selectedFont: 'Normal',
-      fontSizes: [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48],
-      fontSize: 16,
-      formats: {
-        bold: false,
-        italic: false,
-        underline: false
-      },
       alignment: 'left',
-      textColor: '#000000',
-      backgroundColor: '#ffffff',
-      commonEmojis: [
-        '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂',
-        '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩',
-        '😘', '😗', '😚', '😙', '😋', '😛', '😜', '🤪',
-        '😎', '🤓', '🧐', '🤨', '😐', '😑', '😶', '🤔',
-        '🤗', '🤭', '🤫', '🤥', '😌', '😔', '😪', '🤤',
-        '😴', '😷', '🤒', '🤕', '🤢', '🤮', '🤧', '🥵',
-        '🚀', '⭐', '✨', '💡', '🔥', '⚡', '💎', '🎯',
-        '🎨', '🎭', '🎪', '🎬', '🎤', '🎧', '🎼', '🎹',
-        '🏆', '🥇', '🥈', '🥉', '🏅', '🎖️', '👑', '💰',
-        '💻', '⌨️', '🖥️', '🖱️', '🖨️', '💾', '💿', '📱',
-        '📞', '📟', '📠', '📡', '🔋', '🔌', '💡', '🔦',
-        '✅', '❌', '❓', '❗', '⭕', '✔️', '☑️', '🔘',
-        '👉', '👈', '👆', '👇', '☝️', '✋', '🤚', '🖐️',
-        '💪', '🦾', '🦿', '🦵', '🦶', '👣', '👁️', '👀',
-        '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍',
-        '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘'
+      showEmojiPicker: false,
+      listItems: [
+        { char: '•', name: 'Bullet' },
+        { char: '◦', name: 'Circle' },
+        { char: '▪', name: 'Square' },
+        { char: '▫', name: 'White Square' },
+        { char: '‣', name: 'Triangle' },
+        { char: '⁃', name: 'Hyphen Bullet' },
+        { char: '✓', name: 'Check' },
+        { char: '✔', name: 'Bold Check' },
+        { char: '☑', name: 'Check Box' },
+        { char: '☐', name: 'Empty Box' },
+        { char: '☒', name: 'X Box' },
+        { char: '✗', name: 'X Mark' },
+        { char: '✘', name: 'Bold X' },
+        { char: '→', name: 'Right Arrow' },
+        { char: '⇒', name: 'Double Arrow' },
+        { char: '➔', name: 'Bold Arrow' },
+        { char: '➜', name: 'Right Pointer' },
+        { char: '➤', name: 'Black Arrow' },
+        { char: '⦿', name: 'Circle Dot' },
+        { char: '◉', name: 'Fish Eye' },
+        { char: '○', name: 'White Circle' },
+        { char: '●', name: 'Black Circle' },
+        { char: '◆', name: 'Black Diamond' },
+        { char: '◇', name: 'White Diamond' },
+        { char: '★', name: 'Star' },
+        { char: '☆', name: 'White Star' },
       ]
     };
   },
   methods: {
     applyFont(fontKey) {
       this.selectedFont = this.fonts[fontKey];
-      this.$emit('apply-font', fontKey);
+      if (fontKey === 'normal') {
+        this.$emit('clear-formatting');
+      } else {
+        this.$emit('apply-font', fontKey);
+      }
     },
 
-    toggleFormat(format) {
-      this.formats[format] = !this.formats[format];
-      this.$emit('toggle-format', format);
-    },
-
-    isFormatActive(format) {
-      return this.formats[format];
+    handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          this.$emit('attach-image', e.target.result);
+        };
+        reader.readAsDataURL(file);
+      }
+      // Reset input
+      event.target.value = '';
     },
 
     setAlignment(align) {
@@ -250,17 +186,37 @@ export default {
       this.$emit('insert-list', type);
     },
 
+    insertListItem(char) {
+      // Move the used item to the front of the array
+      const index = this.listItems.findIndex(item => item.char === char);
+      if (index > 0) {
+        const item = this.listItems.splice(index, 1)[0];
+        this.listItems.unshift(item);
+      }
+      this.$emit('insert-icon', `\n${char} `);
+    },
+
     insertEmoji(emoji) {
       this.$emit('insert-icon', emoji);
+      this.showEmojiPicker = false;
+    },
+
+    handleEmojiClick(event) {
+      this.insertEmoji(event.detail.unicode);
     },
 
     clearFormatting() {
-      this.formats = { bold: false, italic: false, underline: false };
       this.alignment = 'left';
-      this.textColor = '#000000';
-      this.backgroundColor = '#ffffff';
       this.$emit('clear-formatting');
     }
+  },
+  mounted() {
+    // Close emoji picker when clicking outside
+    document.addEventListener('click', (e) => {
+      if (this.showEmojiPicker && !this.$el.contains(e.target)) {
+        this.showEmojiPicker = false;
+      }
+    });
   }
 };
 </script>

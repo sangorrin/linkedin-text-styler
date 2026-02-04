@@ -13,17 +13,75 @@
       ></div>
     </div>
 
-    <!-- Preview Pane -->
-    <div class="preview-wrapper mt-4 bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-300 rounded-lg p-4 min-h-[200px] shadow-sm">
-      <div class="flex items-center justify-between mb-3">
+    <!-- Preview Pane - LinkedIn Post Style -->
+    <div class="preview-wrapper mt-4 bg-white border border-gray-300 rounded-lg shadow-sm">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
         <h3 class="text-sm font-semibold text-gray-700 flex items-center">
           <span class="mr-2">👁️</span> Preview
         </h3>
         <span class="text-xs text-gray-500">{{ content.length }} characters</span>
       </div>
-      <div class="preview-content text-lg leading-relaxed whitespace-pre-wrap break-words">
-        <span v-if="!content" class="text-gray-400 italic">Your styled text will appear here...</span>
-        <span v-else>{{ content }}</span>
+
+      <!-- LinkedIn Post Mock -->
+      <div class="p-4">
+        <!-- Profile Header -->
+        <div class="flex items-start gap-3 mb-3">
+          <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+            {{ companyInitials }}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm text-gray-900">{{ companyName }}</div>
+            <div class="text-xs text-gray-600">{{ followerCount }} followers</div>
+            <div class="flex items-center gap-1 text-xs text-gray-500">
+              <span>1h</span>
+              <span>•</span>
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0ZM4.5 7.5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7Z"/>
+                <circle cx="8" cy="8" r="6" stroke="currentColor" fill="none"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post Content -->
+        <div class="preview-content text-sm leading-relaxed whitespace-pre-wrap break-words mb-3" v-html="previewHtml"></div>
+
+        <!-- Attached Image -->
+        <div v-if="attachedImage" class="mb-3">
+          <img :src="attachedImage" class="w-full rounded border border-gray-200" alt="Attached image" />
+        </div>
+
+        <!-- Post Stats -->
+        <div class="flex items-center justify-between py-2 text-xs text-gray-600 border-t border-b border-gray-200">
+          <div class="flex items-center gap-1">
+            <span class="inline-flex items-center justify-center w-4 h-4 bg-blue-600 rounded-full text-white" style="font-size: 10px">👍</span>
+            <span>{{ likeCount }}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span>{{ commentCount }} comments</span>
+            <span>{{ shareCount }} shares</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-around pt-2">
+          <button class="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-50 rounded text-sm font-semibold">
+            <span>👍</span>
+            <span>Like</span>
+          </button>
+          <button class="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-50 rounded text-sm font-semibold">
+            <span>💬</span>
+            <span>Comment</span>
+          </button>
+          <button class="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-50 rounded text-sm font-semibold">
+            <span>🔄</span>
+            <span>Share</span>
+          </button>
+          <button class="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-50 rounded text-sm font-semibold">
+            <span>📨</span>
+            <span>Send</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -38,7 +96,14 @@ export default {
     return {
       content: '',
       savedSelection: null,
-      alignment: 'left'
+      alignment: 'left',
+      attachedImage: null,
+      companyName: 'Your Company',
+      companyInitials: 'YC',
+      followerCount: '1,234',
+      likeCount: 0,
+      commentCount: 0,
+      shareCount: 0
     };
   },
   computed: {
@@ -49,6 +114,12 @@ export default {
         'text-right': this.alignment === 'right',
         'text-justify': this.alignment === 'justify'
       };
+    },
+    previewHtml() {
+      if (!this.content) {
+        return '<span class="text-gray-400 italic">Your styled text will appear here...</span>';
+      }
+      return this.$refs.editor ? this.$refs.editor.innerHTML : this.content;
     }
   },
   methods: {
@@ -84,7 +155,11 @@ export default {
       const selectedText = range.toString();
 
       if (selectedText) {
-        const transformedText = transformText(selectedText, fontKey);
+        // First normalize the text back to plain ASCII (removes any existing Unicode formatting)
+        const plainText = this.convertToPlainText(selectedText);
+
+        // Then apply the new font transformation
+        const transformedText = transformText(plainText, fontKey);
 
         // Delete selected text and insert transformed text
         range.deleteContents();
@@ -172,6 +247,32 @@ export default {
     clear() {
       this.$refs.editor.innerText = '';
       this.content = '';
+    },
+
+    attachImage(imageData) {
+      this.attachedImage = imageData;
+      // Random stats for realism
+      this.likeCount = Math.floor(Math.random() * 50) + 1;
+      this.commentCount = Math.floor(Math.random() * 10);
+      this.shareCount = Math.floor(Math.random() * 5);
+    },
+
+    clearFormatting() {
+      // Get all the content as plain text
+      const plainText = this.$refs.editor.innerText;
+      // Clear everything
+      this.$refs.editor.innerText = '';
+      // Insert back as plain text (removes all Unicode formatting)
+      this.$refs.editor.innerText = this.convertToPlainText(plainText);
+      this.content = this.$refs.editor.innerText;
+      this.alignment = 'left';
+      this.attachedImage = null;
+    },
+
+    convertToPlainText(text) {
+      // This removes Unicode formatting by normalizing the text
+      // Convert various Unicode characters back to their ASCII equivalents
+      return text.normalize('NFKD');
     }
   },
   mounted() {

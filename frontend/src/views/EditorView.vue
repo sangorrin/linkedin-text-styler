@@ -11,9 +11,9 @@
           <EditorToolbar
             @apply-font="handleApplyFont"
             @insert-icon="handleInsertIcon"
-            @toggle-format="handleToggleFormat"
             @set-alignment="handleSetAlignment"
             @insert-list="handleInsertList"
+            @attach-image="handleAttachImage"
             @clear-formatting="handleClearFormatting"
           />
 
@@ -143,9 +143,13 @@ export default {
       this.updateEditorContent();
     },
 
+    handleAttachImage(imageData) {
+      this.$refs.editor.attachImage(imageData);
+    },
+
     handleClearFormatting() {
-      // Clear any applied formatting
-      console.log('Clear formatting');
+      this.$refs.editor.clearFormatting();
+      this.updateEditorContent();
     },
 
     updateEditorContent() {
