@@ -204,6 +204,18 @@
 
       <div class="w-px h-6 bg-gray-300"></div>
 
+      <!-- AI Assistant -->
+      <button
+        type="button"
+        class="toolbar-icon-button"
+        title="AI Assistant"
+        @click="showAIModal = true"
+      >
+        ✨
+      </button>
+
+      <div class="w-px h-6 bg-gray-300"></div>
+
       <!-- Image Upload -->
       <button
         type="button"
@@ -221,6 +233,13 @@
         class="sr-only"
       />
     </div>
+
+    <!-- AI Assistant Modal -->
+    <AIAssistantModal
+      :is-open="showAIModal"
+      @close="showAIModal = false"
+      @generate="handleAIGenerate"
+    />
   </div>
 </template>
 
@@ -228,6 +247,7 @@
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
 import { getAvailableFonts, transformText } from '../utils/unicode.js';
 import 'emoji-picker-element';
+import AIAssistantModal from './AIAssistantModal.vue';
 
 export default {
   name: 'EditorToolbar',
@@ -235,7 +255,8 @@ export default {
     Menu,
     MenuButton,
     MenuItems,
-    MenuItem
+    MenuItem,
+    AIAssistantModal
   },
   props: {
     drafts: {
@@ -273,6 +294,7 @@ export default {
       selectedFont: 'Sans-Serif',
       alignment: 'left',
       showEmojiPicker: false,
+      showAIModal: false,
       listItems: [
         { char: '1.', name: 'Numbered List', isNumbered: true },
         { char: '•', name: 'Bullet' },
@@ -415,6 +437,11 @@ export default {
     insertIcon(icon) {
       this.insertEmoji(icon);
       this.showEmojiPicker = false;
+    },
+
+    handleAIGenerate(generatedText) {
+      this.showAIModal = false;
+      this.$emit('insert-ai-text', generatedText);
     },
 
     clearFormatting() {

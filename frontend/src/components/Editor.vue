@@ -323,6 +323,28 @@ export default {
       }
     },
 
+    insertText(text) {
+      this.$refs.editor.focus();
+      this.restoreSelection();
+
+      const selection = window.getSelection();
+      const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+      if (range) {
+        const textNode = document.createTextNode(text);
+        range.insertNode(textNode);
+
+        // Move cursor after the text
+        range.setStartAfter(textNode);
+        range.setEndAfter(textNode);
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        this.updateContent();
+        this.saveSelection();
+      }
+    },
+
     insertItemizer(itemData) {
       this.$refs.editor.focus();
 

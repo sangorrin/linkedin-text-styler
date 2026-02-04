@@ -32,6 +32,7 @@
         @attach-image="handleAttachImage"
         @clear-formatting="handleClearFormatting"
         @load-draft="loadHistory"
+        @insert-ai-text="handleInsertAIText"
       />
 
       <!-- Editor -->
@@ -191,6 +192,11 @@ export default {
 
     handleInsertIcon(icon) {
       this.$refs.editor.insertIcon(icon);
+      this.updateEditorContent();
+    },
+
+    handleInsertAIText(text) {
+      this.$refs.editor.insertText(text);
       this.updateEditorContent();
     },
 
