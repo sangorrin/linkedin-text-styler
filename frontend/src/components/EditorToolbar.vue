@@ -125,6 +125,7 @@ export default {
       alignment: 'left',
       showEmojiPicker: false,
       listItems: [
+        { char: '1.', name: 'Numbered List', isNumbered: true },
         { char: '•', name: 'Bullet' },
         { char: '◦', name: 'Circle' },
         { char: '▪', name: 'Square' },
@@ -189,11 +190,13 @@ export default {
     insertListItem(char) {
       // Move the used item to the front of the array
       const index = this.listItems.findIndex(item => item.char === char);
+      const itemData = this.listItems[index];
       if (index > 0) {
         const item = this.listItems.splice(index, 1)[0];
         this.listItems.unshift(item);
       }
-      this.$emit('insert-icon', `\n${char} `);
+      // Emit with itemizer metadata
+      this.$emit('insert-itemizer', { char, isNumbered: itemData.isNumbered || false });
     },
 
     insertEmoji(emoji) {

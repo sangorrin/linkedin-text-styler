@@ -96,6 +96,7 @@ export default {
     return {
       content: '',
       savedSelection: null,
+      savedSelectionText: '',
       alignment: 'left',
       attachedImage: null,
       companyName: 'Your Company',
@@ -131,6 +132,7 @@ export default {
       const selection = window.getSelection();
       if (selection.rangeCount > 0) {
         this.savedSelection = selection.getRangeAt(0);
+        this.savedSelectionText = selection.toString();
       }
     },
 
@@ -198,6 +200,64 @@ export default {
         this.updateContent();
         this.saveSelection();
       }
+    },
+
+    insertItemizer(itemData) {
+      this.$refs.editor.focus();
+
+      // Use the saved selection text since the selection gets cleared when clicking the button
+      const selectedText = this.savedSelectionText;
+      const hasSelection = selectedText && selectedText.length > 0;
+
+      if (hasSelection && selectedText.includes('\n')) {
+        // Multi-line selection: apply itemizer to each line
+        const lines = selectedText.split('\n');
+        let newText = '';
+
+        lines.forEach((line, index) => {
+          if (line.trim() || index < lines.length - 1) {
+            if (itemData.isNumbered) {
+              // For numbered lists, increment the number for each line
+              newText += `${index + 1}. ${line}${index < lines.length - 1 ? '\n' : ''}`;
+            } else {
+              // For other itemizers, use the same character
+              newText += `${itemData.char} ${line}${index < lines.length - 1 ? '\n' : ''}`;
+            }
+          }
+        });
+
+        // Replace entire editor content with itemized text
+        this.$refs.editor.innerText = newText;
+        // Clear saved selection
+        this.savedSelectionText = '';
+      } else {
+        // Single line or no selection: insert at cursor
+        const prefix = itemData.isNumbered ? '1. ' : `${itemData.char} `;
+
+        // Create a new range at the end of content
+        const range = document.createRange();
+        const editor = this.$refs.editor;
+
+        if (editor.childNodes.length > 0) {
+          range.setStart(editor, editor.childNodes.length);
+        } else {
+          range.setStart(editor, 0);
+        }
+        range.collapse(true);
+
+        const textNode = document.createTextNode(`\n${prefix}`);
+        range.insertNode(textNode);
+
+        // Move cursor after the itemizer
+        range.setStartAfter(textNode);
+        range.setEndAfter(textNode);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+
+      this.updateContent();
+      this.saveSelection();
     },
 
     setAlignment(align) {

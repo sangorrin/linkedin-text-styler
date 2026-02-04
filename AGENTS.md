@@ -1,1 +1,1 @@
-When you touch the frontend, make sure that the frontend is running (npm run dev) and verify your change was correctly applied by using the playwright mcp.
+When you touch the frontend, make sure that the frontend is running (if not stop and tell me to run "npm run dev", do not run it by yourself) and verify your change was correctly applied by using the playwright mcp.

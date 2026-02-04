@@ -11,6 +11,7 @@
           <EditorToolbar
             @apply-font="handleApplyFont"
             @insert-icon="handleInsertIcon"
+            @insert-itemizer="handleInsertItemizer"
             @set-alignment="handleSetAlignment"
             @insert-list="handleInsertList"
             @attach-image="handleAttachImage"
@@ -126,6 +127,11 @@ export default {
 
     handleInsertIcon(icon) {
       this.$refs.editor.insertIcon(icon);
+      this.updateEditorContent();
+    },
+
+    handleInsertItemizer(itemData) {
+      this.$refs.editor.insertItemizer(itemData);
       this.updateEditorContent();
     },
 
