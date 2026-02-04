@@ -16,7 +16,15 @@
         :drafts="histories"
         :drafts-loading="historyLoading"
         :draft-title-limit="32"
+        :is-bold="editorStyles.bold"
+        :is-italic="editorStyles.italic"
+        :is-underline="editorStyles.underline"
+        :is-strikethrough="editorStyles.strikethrough"
         @apply-font="handleApplyFont"
+        @toggle-bold="handleToggleBold"
+        @toggle-italic="handleToggleItalic"
+        @toggle-underline="handleToggleUnderline"
+        @toggle-strikethrough="handleToggleStrikethrough"
         @insert-icon="handleInsertIcon"
         @insert-itemizer="handleInsertItemizer"
         @set-alignment="handleSetAlignment"
@@ -27,7 +35,10 @@
       />
 
       <!-- Editor -->
-      <Editor ref="editor" />
+      <Editor
+        ref="editor"
+        @selection-styles-changed="handleSelectionStylesChanged"
+      />
 
       <!-- Actions -->
       <div class="mt-4 flex flex-wrap gap-3">
@@ -134,7 +145,13 @@ export default {
       saving: false,
       editorContent: '',
       histories: [],
-      historyLoading: false
+      historyLoading: false,
+      editorStyles: {
+        bold: false,
+        italic: false,
+        underline: false,
+        strikethrough: false
+      }
     };
   },
   computed: {
@@ -143,8 +160,32 @@ export default {
     }
   },
   methods: {
+    handleSelectionStylesChanged(styles) {
+      this.editorStyles = { ...styles };
+    },
+
     handleApplyFont(fontKey) {
       this.$refs.editor.applyFont(fontKey);
+      this.updateEditorContent();
+    },
+
+    handleToggleBold() {
+      this.$refs.editor.toggleBold();
+      this.updateEditorContent();
+    },
+
+    handleToggleItalic() {
+      this.$refs.editor.toggleItalic();
+      this.updateEditorContent();
+    },
+
+    handleToggleUnderline() {
+      this.$refs.editor.toggleUnderline();
+      this.updateEditorContent();
+    },
+
+    handleToggleStrikethrough() {
+      this.$refs.editor.toggleStrikethrough();
       this.updateEditorContent();
     },
 

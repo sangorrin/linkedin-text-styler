@@ -102,7 +102,7 @@
 </template>
 
 <script>
-import { transformText } from '../utils/unicode.js';
+import { transformText, detectStyles } from '../utils/unicode.js';
 
 export default {
   name: 'Editor',
@@ -121,7 +121,14 @@ export default {
       shareCount: 0,
       showSelectionModal: false,
       selectionStart: 0,
-      selectionEnd: 0
+      selectionEnd: 0,
+      currentFont: 'sansSerif',
+      currentStyles: {
+        bold: false,
+        italic: false,
+        underline: false,
+        strikethrough: false
+      }
     };
   },
   computed: {
@@ -155,7 +162,36 @@ export default {
           this.selectionStart = indices.start;
           this.selectionEnd = indices.end;
         }
+        // Detect and emit styles of selected text
+        this.detectSelectionStyles();
       }
+    },
+
+    detectSelectionStyles() {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) {
+        this.$emit('selection-styles-changed', {
+          bold: false,
+          italic: false,
+          underline: false,
+          strikethrough: false
+        });
+        return;
+      }
+
+      const selectedText = selection.toString();
+      if (!selectedText) {
+        this.$emit('selection-styles-changed', {
+          bold: false,
+          italic: false,
+          underline: false,
+          strikethrough: false
+        });
+        return;
+      }
+
+      const styles = detectStyles(selectedText);
+      this.$emit('selection-styles-changed', styles);
     },
 
     restoreSelection() {
@@ -167,6 +203,31 @@ export default {
     },
 
     applyFont(fontKey) {
+      this.currentFont = fontKey;
+      this.applyFormatting();
+    },
+
+    toggleBold() {
+      this.currentStyles.bold = !this.currentStyles.bold;
+      this.applyFormatting();
+    },
+
+    toggleItalic() {
+      this.currentStyles.italic = !this.currentStyles.italic;
+      this.applyFormatting();
+    },
+
+    toggleUnderline() {
+      this.currentStyles.underline = !this.currentStyles.underline;
+      this.applyFormatting();
+    },
+
+    toggleStrikethrough() {
+      this.currentStyles.strikethrough = !this.currentStyles.strikethrough;
+      this.applyFormatting();
+    },
+
+    applyFormatting() {
       const indices = this.getSelectionIndices() || {
         start: this.selectionStart,
         end: this.selectionEnd
@@ -186,7 +247,7 @@ export default {
       }
 
       const plainText = this.convertToPlainText(selectedText);
-      const transformedText = transformText(plainText, fontKey);
+      const transformedText = transformText(plainText, this.currentFont, this.currentStyles);
 
       this.$refs.editor.innerText =
         fullText.slice(0, indices.start) +
@@ -342,15 +403,41 @@ export default {
         return null;
       }
 
-      const startRange = range.cloneRange();
-      startRange.selectNodeContents(editor);
-      startRange.setEnd(range.startContainer, range.startOffset);
-      const start = startRange.toString().length;
+      // Function to get the text offset of a position in the contenteditable
+      // by walking through all text nodes and counting characters
+      const getOffsetInEditor = (container, offset) => {
+        let charCount = 0;
+        const walker = document.createTreeWalker(
+          editor,
+          NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+          null
+        );
 
-      const endRange = range.cloneRange();
-      endRange.selectNodeContents(editor);
-      endRange.setEnd(range.endContainer, range.endOffset);
-      const end = endRange.toString().length;
+        let node;
+        while (node = walker.nextNode()) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            if (node === container) {
+              return charCount + offset;
+            }
+            charCount += node.textContent.length;
+          } else if (node.nodeName === 'BR') {
+            charCount += 1;
+          } else if (node.nodeName === 'DIV' && node !== editor) {
+            // DIV elements create line breaks (except the editor itself)
+            // Only count if it's not the first child
+            const parent = node.parentNode;
+            const index = Array.from(parent.childNodes).indexOf(node);
+            if (index > 0) {
+              charCount += 1;
+            }
+          }
+        }
+
+        return charCount;
+      };
+
+      const start = getOffsetInEditor(range.startContainer, range.startOffset);
+      const end = getOffsetInEditor(range.endContainer, range.endOffset);
 
       return {
         start: Math.min(start, end),
