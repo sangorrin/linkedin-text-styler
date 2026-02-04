@@ -147,16 +147,32 @@
         <button
           @click="showEmojiPicker = !showEmojiPicker"
           class="toolbar-icon-button"
-          title="Insert Emoji"
+          title="Insert Icon"
         >
-          😀
+          💼
         </button>
         <div
           v-if="showEmojiPicker"
-          class="absolute left-0 mt-1 z-50"
+          class="absolute right-0 mt-1 z-50"
           @click.stop
         >
-          <div class="bg-white border border-gray-300 rounded-lg shadow-xl">
+          <div class="bg-white border border-gray-300 rounded-lg shadow-xl max-w-sm">
+            <!-- LinkedIn Professional Icons Section -->
+            <div class="p-3 border-b border-gray-200">
+              <h3 class="text-xs font-semibold text-gray-600 mb-2 uppercase">LinkedIn Icons</h3>
+              <div class="grid grid-cols-8 gap-1">
+                <button
+                  v-for="icon in linkedInIcons"
+                  :key="icon.emoji"
+                  @click="insertIcon(icon.emoji)"
+                  class="text-2xl hover:bg-blue-50 rounded p-1 transition-colors"
+                  :title="icon.name"
+                >
+                  {{ icon.emoji }}
+                </button>
+              </div>
+            </div>
+            <!-- Standard Emoji Picker -->
             <emoji-picker
               ref="emojiPicker"
               @emoji-click="handleEmojiClick"
@@ -285,6 +301,40 @@ export default {
         { char: '◇', name: 'White Diamond' },
         { char: '★', name: 'Star' },
         { char: '☆', name: 'White Star' },
+      ],
+      linkedInIcons: [
+        { emoji: '💼', name: 'Briefcase' },
+        { emoji: '📊', name: 'Chart' },
+        { emoji: '📈', name: 'Trending Up' },
+        { emoji: '📉', name: 'Trending Down' },
+        { emoji: '💡', name: 'Idea' },
+        { emoji: '🎯', name: 'Target' },
+        { emoji: '🚀', name: 'Rocket' },
+        { emoji: '✅', name: 'Check Mark' },
+        { emoji: '⚠️', name: 'Warning' },
+        { emoji: '📌', name: 'Pushpin' },
+        { emoji: '🔔', name: 'Bell' },
+        { emoji: '📢', name: 'Announcement' },
+        { emoji: '💻', name: 'Laptop' },
+        { emoji: '📱', name: 'Mobile' },
+        { emoji: '🏆', name: 'Trophy' },
+        { emoji: '⭐', name: 'Star' },
+        { emoji: '🔥', name: 'Fire' },
+        { emoji: '✨', name: 'Sparkles' },
+        { emoji: '💪', name: 'Strength' },
+        { emoji: '🤝', name: 'Handshake' },
+        { emoji: '👏', name: 'Applause' },
+        { emoji: '🎓', name: 'Education' },
+        { emoji: '⚙️', name: 'Settings' },
+        { emoji: '🔗', name: 'Link' },
+        { emoji: '📝', name: 'Memo' },
+        { emoji: '📅', name: 'Calendar' },
+        { emoji: '⏰', name: 'Time' },
+        { emoji: '💰', name: 'Money' },
+        { emoji: '🌍', name: 'Globe' },
+        { emoji: '🎨', name: 'Art' },
+        { emoji: '📣', name: 'Megaphone' },
+        { emoji: '🔑', name: 'Key' },
       ]
     };
   },
@@ -360,6 +410,11 @@ export default {
 
     handleEmojiClick(event) {
       this.insertEmoji(event.detail.unicode);
+    },
+
+    insertIcon(icon) {
+      this.insertEmoji(icon);
+      this.showEmojiPicker = false;
     },
 
     clearFormatting() {
