@@ -120,15 +120,21 @@
       <div class="w-px h-6 bg-gray-300"></div>
 
       <!-- Image Upload -->
-      <label class="toolbar-icon-button cursor-pointer" title="Attach Image">
+      <button
+        type="button"
+        class="toolbar-icon-button"
+        title="Attach Image"
+        @click="triggerImageUpload"
+      >
         📎
-        <input
-          type="file"
-          accept="image/*"
-          @change="handleImageUpload"
-          class="hidden"
-        />
-      </label>
+      </button>
+      <input
+        ref="imageInput"
+        type="file"
+        accept="image/*"
+        @change="handleImageUpload"
+        class="sr-only"
+      />
     </div>
   </div>
 </template>
@@ -190,6 +196,12 @@ export default {
         this.$emit('clear-formatting');
       } else {
         this.$emit('apply-font', fontKey);
+      }
+    },
+
+    triggerImageUpload() {
+      if (this.$refs.imageInput) {
+        this.$refs.imageInput.click();
       }
     },
 
