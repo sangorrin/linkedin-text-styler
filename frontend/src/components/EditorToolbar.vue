@@ -2,6 +2,37 @@
   <div class="editor-toolbar bg-white border-2 border-gray-300 rounded-lg p-3 mb-4 shadow-sm">
     <div class="flex flex-wrap gap-2 items-center">
 
+      <!-- Saved Drafts Dropdown -->
+      <Menu as="div" class="relative">
+        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1">
+          <span>Saved drafts</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </MenuButton>
+        <MenuItems class="absolute left-0 mt-1 w-64 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-96 overflow-y-auto">
+          <div v-if="draftsLoading" class="px-4 py-3 text-sm text-gray-500">Loading drafts...</div>
+          <div v-else-if="drafts.length === 0" class="px-4 py-3 text-sm text-gray-500">
+            No saved drafts yet
+          </div>
+          <template v-else>
+            <MenuItem v-for="draft in drafts" :key="draft.id" v-slot="{ active, close }">
+              <button
+                @click="selectDraft(draft); close()"
+                :class="[
+                  'w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2',
+                  active ? 'bg-blue-50' : ''
+                ]"
+                :title="draft.name"
+              >
+                <span class="truncate">{{ truncateDraftTitle(draft.name) }}</span>
+                <span class="text-xs text-gray-400">Load</span>
+              </button>
+            </MenuItem>
+          </template>
+        </MenuItems>
+      </Menu>
+
       <!-- Font Family Dropdown -->
       <Menu as="div" class="relative">
         <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1">
@@ -152,6 +183,20 @@ export default {
     MenuItems,
     MenuItem
   },
+  props: {
+    drafts: {
+      type: Array,
+      default: () => []
+    },
+    draftsLoading: {
+      type: Boolean,
+      default: false
+    },
+    draftTitleLimit: {
+      type: Number,
+      default: 32
+    }
+  },
   data() {
     return {
       fonts: { normal: 'Normal', ...getAvailableFonts() },
@@ -242,6 +287,16 @@ export default {
     insertEmoji(emoji) {
       this.$emit('insert-icon', emoji);
       this.showEmojiPicker = false;
+    },
+
+    selectDraft(draft) {
+      this.$emit('load-draft', draft);
+    },
+
+    truncateDraftTitle(title) {
+      if (!title) return '';
+      if (title.length <= this.draftTitleLimit) return title;
+      return `${title.slice(0, this.draftTitleLimit)}...`;
     },
 
     handleEmojiClick(event) {

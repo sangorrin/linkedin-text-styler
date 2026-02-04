@@ -1,60 +1,60 @@
 <template>
   <div class="editor-view min-h-screen bg-gray-100">
-    <div class="max-w-7xl mx-auto py-8 px-4">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="max-w-4xl mx-auto py-8 px-4">
+      <div class="flex items-start justify-between gap-4 mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">LinkedIn Text Styler</h1>
+        <button
+          @click="logout"
+          class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+        >
+          Logout
+        </button>
+      </div>
 
-        <!-- Left Column: Editor -->
-        <div class="lg:col-span-2">
-          <h1 class="text-3xl font-bold text-gray-900 mb-6">LinkedIn Text Styler</h1>
+      <!-- Unified Toolbar -->
+      <EditorToolbar
+        :drafts="histories"
+        :drafts-loading="historyLoading"
+        :draft-title-limit="32"
+        @apply-font="handleApplyFont"
+        @insert-icon="handleInsertIcon"
+        @insert-itemizer="handleInsertItemizer"
+        @set-alignment="handleSetAlignment"
+        @insert-list="handleInsertList"
+        @attach-image="handleAttachImage"
+        @clear-formatting="handleClearFormatting"
+        @load-draft="loadHistory"
+      />
 
-          <!-- Unified Toolbar -->
-          <EditorToolbar
-            @apply-font="handleApplyFont"
-            @insert-icon="handleInsertIcon"
-            @insert-itemizer="handleInsertItemizer"
-            @set-alignment="handleSetAlignment"
-            @insert-list="handleInsertList"
-            @attach-image="handleAttachImage"
-            @clear-formatting="handleClearFormatting"
-          />
+      <!-- Editor -->
+      <Editor ref="editor" />
 
-          <!-- Editor -->
-          <Editor ref="editor" />
+      <!-- Actions -->
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          @click="showSaveModal = true"
+          :disabled="!editorHasContent"
+          class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+        >
+          💾 Save Draft
+        </button>
+        <CopyButton
+          :content="editorContent"
+          @copy-success="handleCopySuccess"
+          @copy-error="handleCopyError"
+        />
+        <button
+          @click="clearEditor"
+          :disabled="!editorHasContent"
+          class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+        >
+          🗑️ Clear
+        </button>
+      </div>
 
-          <!-- Actions -->
-          <div class="mt-4 flex flex-wrap gap-3">
-            <button
-              @click="showSaveModal = true"
-              :disabled="!editorHasContent"
-              class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              💾 Save Draft
-            </button>
-            <CopyButton
-              :content="editorContent"
-              @copy-success="handleCopySuccess"
-              @copy-error="handleCopyError"
-            />
-            <button
-              @click="clearEditor"
-              :disabled="!editorHasContent"
-              class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              🗑️ Clear
-            </button>
-          </div>
-
-          <!-- Feedback Message -->
-          <div v-if="message" class="mt-4 p-3 rounded-lg" :class="messageClass">
-            {{ message }}
-          </div>
-        </div>
-
-        <!-- Right Column: History -->
-        <div class="lg:col-span-1">
-          <HistoryList ref="historyList" @load="loadHistory" />
-        </div>
-
+      <!-- Feedback Message -->
+      <div v-if="message" class="mt-4 p-3 rounded-lg" :class="messageClass">
+        {{ message }}
       </div>
     </div>
 
@@ -92,7 +92,6 @@
 <script>
 import EditorToolbar from '../components/EditorToolbar.vue';
 import Editor from '../components/Editor.vue';
-import HistoryList from '../components/HistoryList.vue';
 import CopyButton from '../components/CopyButton.vue';
 import apiClient from '../api/client.js';
 
@@ -101,7 +100,6 @@ export default {
   components: {
     EditorToolbar,
     Editor,
-    HistoryList,
     CopyButton
   },
   data() {
@@ -111,7 +109,9 @@ export default {
       showSaveModal: false,
       draftName: '',
       saving: false,
-      editorContent: ''
+      editorContent: '',
+      histories: [],
+      historyLoading: false
     };
   },
   computed: {
@@ -204,7 +204,7 @@ export default {
         this.draftName = '';
 
         // Refresh history list
-        this.$refs.historyList.fetchHistories();
+        await this.fetchHistories();
       } catch (err) {
         this.showMessage('❌ Failed to save draft', 'error');
       } finally {
@@ -212,10 +212,29 @@ export default {
       }
     },
 
+    async fetchHistories() {
+      this.historyLoading = true;
+
+      try {
+        const response = await apiClient.get('/api/history/');
+        this.histories = response.data;
+      } catch (err) {
+        this.showMessage('❌ Failed to load drafts', 'error');
+      } finally {
+        this.historyLoading = false;
+      }
+    },
+
     loadHistory(history) {
       this.$refs.editor.setContent(history.content);
       this.editorContent = history.content;
       this.showMessage(`Loaded: ${history.name}`, 'success');
+    },
+
+    logout() {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      window.location.href = '/login';
     },
 
     showMessage(text, type) {
@@ -232,6 +251,7 @@ export default {
     }
   },
   mounted() {
+    this.fetchHistories();
     // Watch for editor content changes
     setInterval(() => {
       this.updateEditorContent();
