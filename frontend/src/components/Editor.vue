@@ -8,7 +8,7 @@
         @input="updateContent"
         @mouseup="saveSelection"
         @keyup="saveSelection"
-        class="editor-content outline-none min-h-[280px] text-lg leading-relaxed focus:ring-0"
+        :class="['editor-content outline-none min-h-[280px] text-lg leading-relaxed focus:ring-0', alignmentClass]"
         placeholder="Type your text here..."
       ></div>
     </div>
@@ -38,7 +38,18 @@ export default {
     return {
       content: '',
       savedSelection: null,
+      alignment: 'left'
     };
+  },
+  computed: {
+    alignmentClass() {
+      return {
+        'text-left': this.alignment === 'left',
+        'text-center': this.alignment === 'center',
+        'text-right': this.alignment === 'right',
+        'text-justify': this.alignment === 'justify'
+      };
+    }
   },
   methods: {
     updateContent() {
@@ -106,6 +117,41 @@ export default {
         // Move cursor after the icon
         range.setStartAfter(iconNode);
         range.setEndAfter(iconNode);
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        this.updateContent();
+        this.saveSelection();
+      }
+    },
+
+    setAlignment(align) {
+      this.alignment = align;
+    },
+
+    insertList(type) {
+      this.$refs.editor.focus();
+      this.restoreSelection();
+
+      const selection = window.getSelection();
+      const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+      if (range) {
+        let listText = '';
+        if (type === 'numbered') {
+          listText = '\n1. ';
+        } else if (type === 'bulleted') {
+          listText = '\n• ';
+        } else if (type === 'checkbox') {
+          listText = '\n☐ ';
+        }
+
+        const textNode = document.createTextNode(listText);
+        range.insertNode(textNode);
+
+        // Move cursor after the list marker
+        range.setStartAfter(textNode);
+        range.setEndAfter(textNode);
         selection.removeAllRanges();
         selection.addRange(range);
 

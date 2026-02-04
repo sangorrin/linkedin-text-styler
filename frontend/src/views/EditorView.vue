@@ -7,17 +7,15 @@
         <div class="lg:col-span-2">
           <h1 class="text-3xl font-bold text-gray-900 mb-6">LinkedIn Text Styler</h1>
 
-          <!-- Font Toolbar -->
-          <div class="mb-4">
-            <h2 class="text-sm font-semibold text-gray-700 mb-2">Fonts (select text first):</h2>
-            <FontToolbar @apply-font="handleApplyFont" />
-          </div>
-
-          <!-- Icon Toolbar -->
-          <div class="mb-4">
-            <h2 class="text-sm font-semibold text-gray-700 mb-2">Icons:</h2>
-            <IconToolbar @insert-icon="handleInsertIcon" />
-          </div>
+          <!-- Unified Toolbar -->
+          <EditorToolbar
+            @apply-font="handleApplyFont"
+            @insert-icon="handleInsertIcon"
+            @toggle-format="handleToggleFormat"
+            @set-alignment="handleSetAlignment"
+            @insert-list="handleInsertList"
+            @clear-formatting="handleClearFormatting"
+          />
 
           <!-- Editor -->
           <Editor ref="editor" />
@@ -91,8 +89,7 @@
 </template>
 
 <script>
-import FontToolbar from '../components/FontToolbar.vue';
-import IconToolbar from '../components/IconToolbar.vue';
+import EditorToolbar from '../components/EditorToolbar.vue';
 import Editor from '../components/Editor.vue';
 import HistoryList from '../components/HistoryList.vue';
 import CopyButton from '../components/CopyButton.vue';
@@ -101,8 +98,7 @@ import apiClient from '../api/client.js';
 export default {
   name: 'EditorView',
   components: {
-    FontToolbar,
-    IconToolbar,
+    EditorToolbar,
     Editor,
     HistoryList,
     CopyButton
@@ -131,6 +127,25 @@ export default {
     handleInsertIcon(icon) {
       this.$refs.editor.insertIcon(icon);
       this.updateEditorContent();
+    },
+
+    handleToggleFormat(format) {
+      // Format handling can be extended in the future
+      console.log('Toggle format:', format);
+    },
+
+    handleSetAlignment(alignment) {
+      this.$refs.editor.setAlignment(alignment);
+    },
+
+    handleInsertList(type) {
+      this.$refs.editor.insertList(type);
+      this.updateEditorContent();
+    },
+
+    handleClearFormatting() {
+      // Clear any applied formatting
+      console.log('Clear formatting');
     },
 
     updateEditorContent() {
