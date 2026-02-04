@@ -254,12 +254,13 @@ export default {
         transformedText +
         fullText.slice(indices.end);
 
-      this.selectionStart = indices.start + transformedText.length;
-      this.selectionEnd = this.selectionStart;
-      this.savedSelectionText = '';
-
       this.updateContent();
-      this.saveSelection();
+
+      // Restore selection on the transformed text
+      this.$nextTick(() => {
+        this.setSelectionByIndices(indices.start, indices.start + transformedText.length);
+        this.saveSelection();
+      });
     },
 
     insertIcon(icon) {
@@ -443,6 +444,86 @@ export default {
         start: Math.min(start, end),
         end: Math.max(start, end)
       };
+    },
+
+    setSelectionByIndices(startIndex, endIndex) {
+      const editor = this.$refs.editor;
+      if (!editor) return;
+
+      const range = document.createRange();
+      const selection = window.getSelection();
+
+      let charCount = 0;
+      let startNode = null, startOffset = 0;
+      let endNode = null, endOffset = 0;
+      let found = { start: false, end: false };
+
+      const walker = document.createTreeWalker(
+        editor,
+        NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+        null
+      );
+
+      let node;
+      while (node = walker.nextNode()) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const textLength = node.textContent.length;
+
+          // Check for start position
+          if (!found.start && charCount + textLength >= startIndex) {
+            startNode = node;
+            startOffset = startIndex - charCount;
+            found.start = true;
+          }
+
+          // Check for end position
+          if (!found.end && charCount + textLength >= endIndex) {
+            endNode = node;
+            endOffset = endIndex - charCount;
+            found.end = true;
+            break;
+          }
+
+          charCount += textLength;
+        } else if (node.nodeName === 'BR') {
+          if (!found.start && charCount + 1 >= startIndex) {
+            startNode = node.parentNode;
+            startOffset = Array.from(node.parentNode.childNodes).indexOf(node) + 1;
+            found.start = true;
+          }
+          if (!found.end && charCount + 1 >= endIndex) {
+            endNode = node.parentNode;
+            endOffset = Array.from(node.parentNode.childNodes).indexOf(node) + 1;
+            found.end = true;
+            break;
+          }
+          charCount += 1;
+        } else if (node.nodeName === 'DIV' && node !== editor) {
+          const parent = node.parentNode;
+          const index = Array.from(parent.childNodes).indexOf(node);
+          if (index > 0) {
+            if (!found.start && charCount + 1 >= startIndex) {
+              startNode = node;
+              startOffset = 0;
+              found.start = true;
+            }
+            if (!found.end && charCount + 1 >= endIndex) {
+              endNode = node;
+              endOffset = 0;
+              found.end = true;
+              break;
+            }
+            charCount += 1;
+          }
+        }
+      }
+
+      if (startNode && endNode) {
+        range.setStart(startNode, startOffset);
+        range.setEnd(endNode, endOffset);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
     },
 
     setAlignment(align) {
