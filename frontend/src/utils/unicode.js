@@ -14,6 +14,7 @@ const unicodeFonts = {
   italic: {
     name: 'Italic',
     map: (char) => {
+      if (char === 'h') return String.fromCodePoint(0x210E);
       const offset = char.charCodeAt(0);
       if (offset >= 65 && offset <= 90) return String.fromCodePoint(offset - 65 + 0x1D434); // A-Z
       if (offset >= 97 && offset <= 122) return String.fromCodePoint(offset - 97 + 0x1D44E); // a-z
@@ -141,6 +142,7 @@ const unicodeFonts = {
     map: (char) => {
       const offset = char.charCodeAt(0);
       if (offset >= 65 && offset <= 90) return String.fromCodePoint(offset - 65 + 0x1F150); // A-Z
+      if (offset >= 97 && offset <= 122) return String.fromCodePoint(offset - 97 + 0x1F150); // a-z -> A-Z
       if (offset >= 48 && offset <= 57) {
         if (offset === 48) return '⓿';
         return String.fromCodePoint(offset - 49 + 0x2776); // 1-9
@@ -153,6 +155,7 @@ const unicodeFonts = {
     map: (char) => {
       const offset = char.charCodeAt(0);
       if (offset >= 65 && offset <= 90) return String.fromCodePoint(offset - 65 + 0x1F130); // A-Z
+      if (offset >= 97 && offset <= 122) return String.fromCodePoint(offset - 97 + 0x1F130); // a-z -> A-Z
       return char;
     }
   },
@@ -161,6 +164,7 @@ const unicodeFonts = {
     map: (char) => {
       const offset = char.charCodeAt(0);
       if (offset >= 65 && offset <= 90) return String.fromCodePoint(offset - 65 + 0x1F170); // A-Z
+      if (offset >= 97 && offset <= 122) return String.fromCodePoint(offset - 97 + 0x1F170); // a-z -> A-Z
       return char;
     }
   },

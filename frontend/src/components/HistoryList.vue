@@ -46,12 +46,34 @@
               Load
             </button>
             <button
-              @click="deleteHistory(history.id)"
+              @click="promptDelete(history.id)"
               class="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
             >
               Delete
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold mb-2">Delete draft?</h3>
+        <p class="text-sm text-gray-600 mb-4">This action cannot be undone.</p>
+        <div class="flex gap-3">
+          <button
+            @click="confirmDelete"
+            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Delete
+          </button>
+          <button
+            @click="showDeleteModal = false"
+            class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>
@@ -73,7 +95,9 @@ export default {
     return {
       histories: [],
       loading: false,
-      error: ''
+      error: '',
+      showDeleteModal: false,
+      deleteTargetId: null
     };
   },
   methods: {
@@ -91,12 +115,18 @@ export default {
       }
     },
 
-    async deleteHistory(id) {
-      if (!confirm('Delete this draft?')) return;
+    promptDelete(id) {
+      this.deleteTargetId = id;
+      this.showDeleteModal = true;
+    },
 
+    async confirmDelete() {
+      if (!this.deleteTargetId) return;
       try {
-        await apiClient.delete(`/api/history/${id}/`);
-        this.histories = this.histories.filter(h => h.id !== id);
+        await apiClient.delete(`/api/history/${this.deleteTargetId}/`);
+        this.histories = this.histories.filter(h => h.id !== this.deleteTargetId);
+        this.showDeleteModal = false;
+        this.deleteTargetId = null;
       } catch (err) {
         this.error = 'Failed to delete draft';
       }

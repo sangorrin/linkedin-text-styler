@@ -50,7 +50,7 @@
                 active ? 'bg-blue-50' : ''
               ]"
             >
-              {{ name }}
+              {{ fontLabel(name, key) }}
             </button>
           </MenuItem>
         </MenuItems>
@@ -134,11 +134,11 @@
         <MenuButton class="toolbar-icon-button" title="Insert List Item">
           {{ listItems[0].char }}
         </MenuButton>
-        <MenuItems class="absolute left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10 p-2 max-h-80 overflow-y-auto">
+        <MenuItems class="absolute left-0 mt-1 bg-gray-100 border border-gray-200 rounded-lg shadow-lg z-10 p-2 max-h-80 overflow-y-auto">
           <MenuItem v-for="item in listItems" :key="item.char" v-slot="{ close }">
             <button
               @click="insertListItem(item.char); close()"
-              class="flex items-center gap-3 w-full text-left px-3 py-2 hover:bg-gray-100 rounded transition-colors"
+              class="flex items-center gap-3 w-full text-left px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
               type="button"
             >
               <span class="text-xl w-6 text-center">{{ item.char }}</span>
@@ -172,7 +172,7 @@
 
 <script>
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
-import { getAvailableFonts } from '../utils/unicode.js';
+import { getAvailableFonts, transformText } from '../utils/unicode.js';
 import 'emoji-picker-element';
 
 export default {
@@ -242,6 +242,11 @@ export default {
       } else {
         this.$emit('apply-font', fontKey);
       }
+    },
+
+    fontLabel(name, key) {
+      if (key === 'normal') return name;
+      return transformText(name, key);
     },
 
     triggerImageUpload() {

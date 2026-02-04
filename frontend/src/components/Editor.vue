@@ -84,6 +84,20 @@
         </div>
       </div>
     </div>
+
+    <!-- Selection Required Modal -->
+    <div v-if="showSelectionModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold mb-2">Select text first</h3>
+        <p class="text-sm text-gray-600 mb-4">Highlight some text in the editor before applying a font style.</p>
+        <button
+          @click="showSelectionModal = false"
+          class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          OK
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -104,7 +118,10 @@ export default {
       followerCount: '1,234',
       likeCount: 0,
       commentCount: 0,
-      shareCount: 0
+      shareCount: 0,
+      showSelectionModal: false,
+      selectionStart: 0,
+      selectionEnd: 0
     };
   },
   computed: {
@@ -133,6 +150,11 @@ export default {
       if (selection.rangeCount > 0) {
         this.savedSelection = selection.getRangeAt(0);
         this.savedSelectionText = selection.toString();
+        const indices = this.getSelectionIndices();
+        if (indices) {
+          this.selectionStart = indices.start;
+          this.selectionEnd = indices.end;
+        }
       }
     },
 
@@ -145,39 +167,38 @@ export default {
     },
 
     applyFont(fontKey) {
-      this.restoreSelection();
-      const selection = window.getSelection();
+      const indices = this.getSelectionIndices() || {
+        start: this.selectionStart,
+        end: this.selectionEnd
+      };
 
-      if (!selection.rangeCount || selection.isCollapsed) {
-        alert('Please select some text first');
+      if (!indices || indices.start === indices.end) {
+        this.showSelectionModal = true;
         return;
       }
 
-      const range = selection.getRangeAt(0);
-      const selectedText = range.toString();
+      const fullText = this.$refs.editor.innerText;
+      const selectedText = fullText.slice(indices.start, indices.end);
 
-      if (selectedText) {
-        // First normalize the text back to plain ASCII (removes any existing Unicode formatting)
-        const plainText = this.convertToPlainText(selectedText);
-
-        // Then apply the new font transformation
-        const transformedText = transformText(plainText, fontKey);
-
-        // Delete selected text and insert transformed text
-        range.deleteContents();
-        const textNode = document.createTextNode(transformedText);
-        range.insertNode(textNode);
-
-        // Move cursor to end of inserted text
-        range.setStartAfter(textNode);
-        range.setEndAfter(textNode);
-        selection.removeAllRanges();
-        selection.addRange(range);
-
-        // Update content
-        this.updateContent();
-        this.saveSelection();
+      if (!selectedText) {
+        this.showSelectionModal = true;
+        return;
       }
+
+      const plainText = this.convertToPlainText(selectedText);
+      const transformedText = transformText(plainText, fontKey);
+
+      this.$refs.editor.innerText =
+        fullText.slice(0, indices.start) +
+        transformedText +
+        fullText.slice(indices.end);
+
+      this.selectionStart = indices.start + transformedText.length;
+      this.selectionEnd = this.selectionStart;
+      this.savedSelectionText = '';
+
+      this.updateContent();
+      this.saveSelection();
     },
 
     insertIcon(icon) {
@@ -205,6 +226,11 @@ export default {
     insertItemizer(itemData) {
       this.$refs.editor.focus();
 
+      const indices = this.getSelectionIndices() || {
+        start: this.selectionStart,
+        end: this.selectionEnd
+      };
+
       // List of common itemizer patterns to detect
       const itemizers = ['•', '◦', '▪', '▫', '‣', '⁃', '✓', '✔', '☑', '☐', '☒', '✗', '✘',
                          '→', '⇒', '➔', '➜', '➤', '⦿', '◉', '○', '●', '◆', '◇', '★', '☆'];
@@ -226,56 +252,58 @@ export default {
         return line;
       };
 
-      // Get the full editor content
       const fullContent = this.$refs.editor.innerText;
-      const allLines = fullContent.split('\n');
 
-      // Get selected text
-      let selectedText = this.savedSelectionText;
-      if (!selectedText || selectedText.length === 0) {
-        // No selection, insert at cursor
+      if (!indices || indices.start === indices.end) {
         const prefix = itemData.isNumbered ? '1. ' : `${itemData.char} `;
-        const range = document.createRange();
-        const editor = this.$refs.editor;
-
-        if (editor.childNodes.length > 0) {
-          range.setStart(editor, editor.childNodes.length);
-        } else {
-          range.setStart(editor, 0);
-        }
-        range.collapse(true);
-
-        const textNode = document.createTextNode(`\n${prefix}`);
-        range.insertNode(textNode);
-        range.setStartAfter(textNode);
-        range.setEndAfter(textNode);
-
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-
+        const insertAt = indices ? indices.start : fullContent.length;
+        const updated = `${fullContent.slice(0, insertAt)}\n${prefix}${fullContent.slice(insertAt)}`;
+        this.$refs.editor.innerText = updated;
+        this.selectionStart = insertAt + prefix.length + 1;
+        this.selectionEnd = this.selectionStart;
+        this.savedSelectionText = '';
         this.updateContent();
         this.saveSelection();
         return;
       }
 
-      // Find which lines are selected by matching the selected text
-      const selectedLines = selectedText.split('\n').filter(line => line.length > 0 || selectedText.trim().length === 0);
-
-      // Find the first non-empty selected line to use as anchor
-      const firstNonEmpty = selectedLines.find(line => line.trim().length > 0);
-      if (!firstNonEmpty) {
-        return; // Nothing to itemize
+      const allLines = fullContent.split('\n');
+      const lineStartOffsets = [];
+      let cursor = 0;
+      for (const line of allLines) {
+        lineStartOffsets.push(cursor);
+        cursor += line.length + 1;
       }
 
-      const startLineIndex = allLines.findIndex(line => line.trim() === firstNonEmpty.trim());
+      let startLineIndex = 0;
+      let endLineIndex = allLines.length - 1;
 
-      if (startLineIndex === -1) {
-        // Couldn't find match, do nothing
-        return;
+      for (let i = 0; i < allLines.length; i++) {
+        const lineStart = lineStartOffsets[i];
+        const lineEnd = lineStart + allLines[i].length;
+        const intersects = indices.start <= lineEnd && indices.end > lineStart;
+        if (intersects) {
+          startLineIndex = i;
+          break;
+        }
       }
 
-      this.applyItemizerToLines(allLines, startLineIndex, selectedLines.length, itemData, removeExistingItemizer);
+      for (let i = startLineIndex; i < allLines.length; i++) {
+        const lineStart = lineStartOffsets[i];
+        if (indices.end <= lineStart) {
+          endLineIndex = i - 1;
+          break;
+        }
+        endLineIndex = i;
+      }
+
+      this.applyItemizerToLines(
+        allLines,
+        startLineIndex,
+        endLineIndex - startLineIndex + 1,
+        itemData,
+        removeExistingItemizer
+      );
     },
 
     applyItemizerToLines(allLines, startIndex, count, itemData, removeExistingItemizer) {
@@ -302,6 +330,32 @@ export default {
       this.savedSelectionText = '';
       this.updateContent();
       this.saveSelection();
+    },
+
+    getSelectionIndices() {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return null;
+
+      const range = selection.getRangeAt(0);
+      const editor = this.$refs.editor;
+      if (!editor.contains(range.startContainer) || !editor.contains(range.endContainer)) {
+        return null;
+      }
+
+      const startRange = range.cloneRange();
+      startRange.selectNodeContents(editor);
+      startRange.setEnd(range.startContainer, range.startOffset);
+      const start = startRange.toString().length;
+
+      const endRange = range.cloneRange();
+      endRange.selectNodeContents(editor);
+      endRange.setEnd(range.endContainer, range.endOffset);
+      const end = endRange.toString().length;
+
+      return {
+        start: Math.min(start, end),
+        end: Math.max(start, end)
+      };
     },
 
     setAlignment(align) {

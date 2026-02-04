@@ -44,7 +44,7 @@
           @copy-error="handleCopyError"
         />
         <button
-          @click="clearEditor"
+          @click="showClearModal = true"
           :disabled="!editorHasContent"
           class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
@@ -86,6 +86,28 @@
         </div>
       </div>
     </div>
+
+    <!-- Clear Modal -->
+    <div v-if="showClearModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold mb-2">Clear content?</h3>
+        <p class="text-sm text-gray-600 mb-4">This will remove all text from the editor.</p>
+        <div class="flex gap-3">
+          <button
+            @click="confirmClear"
+            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Clear
+          </button>
+          <button
+            @click="showClearModal = false"
+            class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -107,6 +129,7 @@ export default {
       message: '',
       messageClass: '',
       showSaveModal: false,
+      showClearModal: false,
       draftName: '',
       saving: false,
       editorContent: '',
@@ -170,12 +193,11 @@ export default {
       this.showMessage('❌ Failed to copy. Please try again', 'error');
     },
 
-    clearEditor() {
-      if (confirm('Clear all content?')) {
-        this.$refs.editor.clear();
-        this.editorContent = '';
-        this.showMessage('Content cleared', 'success');
-      }
+    confirmClear() {
+      this.$refs.editor.clear();
+      this.editorContent = '';
+      this.showClearModal = false;
+      this.showMessage('Content cleared', 'success');
     },
 
     async saveDraft() {
