@@ -102,7 +102,7 @@
 </template>
 
 <script>
-import { transformText, detectStyles } from '../utils/unicode.js';
+import { transformText, detectStyles, toggleStyle, applyFont, toPlainText } from '../utils/unicode.js';
 
 export default {
   name: 'Editor',
@@ -122,13 +122,7 @@ export default {
       showSelectionModal: false,
       selectionStart: 0,
       selectionEnd: 0,
-      currentFont: 'sansSerif',
-      currentStyles: {
-        bold: false,
-        italic: false,
-        underline: false,
-        strikethrough: false
-      }
+      currentFont: 'sansSerif'
     };
   },
   computed: {
@@ -204,58 +198,7 @@ export default {
 
     applyFont(fontKey) {
       this.currentFont = fontKey;
-      this.applyFormatting();
-    },
 
-    toggleBold() {
-      const selection = window.getSelection();
-      const selectedText = selection ? selection.toString() : '';
-      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
-
-      this.currentStyles = {
-        ...currentStyles,
-        bold: !currentStyles.bold
-      };
-      this.applyFormatting();
-    },
-
-    toggleItalic() {
-      const selection = window.getSelection();
-      const selectedText = selection ? selection.toString() : '';
-      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
-
-      this.currentStyles = {
-        ...currentStyles,
-        italic: !currentStyles.italic
-      };
-      this.applyFormatting();
-    },
-
-    toggleUnderline() {
-      const selection = window.getSelection();
-      const selectedText = selection ? selection.toString() : '';
-      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
-
-      this.currentStyles = {
-        ...currentStyles,
-        underline: !currentStyles.underline
-      };
-      this.applyFormatting();
-    },
-
-    toggleStrikethrough() {
-      const selection = window.getSelection();
-      const selectedText = selection ? selection.toString() : '';
-      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
-
-      this.currentStyles = {
-        ...currentStyles,
-        strikethrough: !currentStyles.strikethrough
-      };
-      this.applyFormatting();
-    },
-
-    applyFormatting() {
       const indices = this.getSelectionIndices() || {
         start: this.selectionStart,
         end: this.selectionEnd
@@ -274,8 +217,8 @@ export default {
         return;
       }
 
-      const plainText = this.convertToPlainText(selectedText);
-      const transformedText = transformText(plainText, this.currentFont, this.currentStyles);
+      // Use the applyFont helper which preserves existing styles
+      const transformedText = applyFont(selectedText, fontKey);
 
       this.$refs.editor.innerText =
         fullText.slice(0, indices.start) +
@@ -284,10 +227,77 @@ export default {
 
       this.updateContent();
 
-      // Restore selection on the transformed text
+      // Store the new selection range for the next operation
+      const newStart = indices.start;
+      const newEnd = indices.start + transformedText.length;
+      this.selectionStart = newStart;
+      this.selectionEnd = newEnd;
+
       this.$nextTick(() => {
-        this.setSelectionByIndices(indices.start, indices.start + transformedText.length);
-        this.saveSelection();
+        setTimeout(() => {
+          this.setSelectionByIndices(newStart, newEnd);
+          this.saveSelection();
+        }, 0);
+      });
+    },
+
+    toggleBold() {
+      this.applyStyleToggle('bold');
+    },
+
+    toggleItalic() {
+      this.applyStyleToggle('italic');
+    },
+
+    toggleUnderline() {
+      this.applyStyleToggle('underline');
+    },
+
+    toggleStrikethrough() {
+      this.applyStyleToggle('strikethrough');
+    },
+
+    applyStyleToggle(style) {
+      const indices = this.getSelectionIndices() || {
+        start: this.selectionStart,
+        end: this.selectionEnd
+      };
+
+      if (!indices || indices.start === indices.end) {
+        this.showSelectionModal = true;
+        return;
+      }
+
+      const fullText = this.$refs.editor.innerText;
+      const selectedText = fullText.slice(indices.start, indices.end);
+
+      if (!selectedText) {
+        this.showSelectionModal = true;
+        return;
+      }
+
+      // Use the toggleStyle helper
+      const transformedText = toggleStyle(selectedText, style, this.currentFont);
+
+      this.$refs.editor.innerText =
+        fullText.slice(0, indices.start) +
+        transformedText +
+        fullText.slice(indices.end);
+
+      this.updateContent();
+
+      // Store the new selection range for the next operation
+      const newStart = indices.start;
+      const newEnd = indices.start + transformedText.length;
+      this.selectionStart = newStart;
+      this.selectionEnd = newEnd;
+
+      this.$nextTick(() => {
+        // Use setTimeout to ensure DOM is fully updated
+        setTimeout(() => {
+          this.setSelectionByIndices(newStart, newEnd);
+          this.saveSelection();
+        }, 0);
       });
     },
 
@@ -613,20 +623,18 @@ export default {
 
     clearFormatting() {
       // Get all the content as plain text
-      const plainText = this.$refs.editor.innerText;
-      // Clear everything
-      this.$refs.editor.innerText = '';
-      // Insert back as plain text (removes all Unicode formatting)
-      this.$refs.editor.innerText = this.convertToPlainText(plainText);
-      this.content = this.$refs.editor.innerText;
+      const styledText = this.$refs.editor.innerText;
+      // Convert to plain ASCII, removing all Unicode formatting
+      const plainText = toPlainText(styledText);
+      this.$refs.editor.innerText = plainText;
+      this.content = plainText;
       this.alignment = 'left';
       this.attachedImage = null;
     },
 
     convertToPlainText(text) {
-      // This removes Unicode formatting by normalizing the text
-      // Convert various Unicode characters back to their ASCII equivalents
-      return text.normalize('NFKD');
+      // Use the toPlainText function from unicode.js
+      return toPlainText(text);
     }
   },
   mounted() {

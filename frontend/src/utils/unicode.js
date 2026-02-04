@@ -1,91 +1,247 @@
 // Unicode font mappings for text transformation
+// Clean rewrite with robust styling support
 
-// Base fonts (font families)
-const baseFonts = {
+// Combining characters for decorations
+const COMBINING_UNDERLINE = '\u0332';
+const COMBINING_STRIKETHROUGH = '\u0336';
+
+// Unicode ranges for each font variant
+// Format: { upper: startCodePoint, lower: startCodePoint, digit: startCodePoint (optional) }
+const fontMappings = {
+  // Sans-Serif variants
   sansSerif: {
     name: 'Sans-Serif',
-    normal: { A: 0x1D5A0, a: 0x1D5BA, digit: 0x1D7E2 },
-    bold: { A: 0x1D5D4, a: 0x1D5EE, digit: 0x1D7EC },
-    italic: { A: 0x1D608, a: 0x1D622 },
-    boldItalic: { A: 0x1D63C, a: 0x1D656 }
+    normal: { upper: 0x1D5A0, lower: 0x1D5BA, digit: 0x1D7E2 },
+    bold: { upper: 0x1D5D4, lower: 0x1D5EE, digit: 0x1D7EC },
+    italic: { upper: 0x1D608, lower: 0x1D622 },
+    boldItalic: { upper: 0x1D63C, lower: 0x1D656 }
   },
+  // Serif variants
   serif: {
     name: 'Serif',
-    normal: null, // Regular text
-    bold: { A: 0x1D400, a: 0x1D41A, digit: 0x1D7CE },
-    italic: { A: 0x1D434, a: 0x1D44E, specialChars: { h: 0x210E } },
-    boldItalic: { A: 0x1D468, a: 0x1D482 }
+    normal: null, // Plain ASCII
+    bold: { upper: 0x1D400, lower: 0x1D41A, digit: 0x1D7CE },
+    italic: { upper: 0x1D434, lower: 0x1D44E },
+    boldItalic: { upper: 0x1D468, lower: 0x1D482 }
   },
+  // Script variants
   script: {
     name: 'Script',
-    normal: {
-      A: 0x1D49C, a: 0x1D4B6,
-      specialChars: {
-        B: 0x212C, E: 0x2130, F: 0x2131, H: 0x210B, I: 0x2110, L: 0x2112, M: 0x2133, R: 0x211B,
-        e: 0x212F, g: 0x210A, o: 0x2134
-      }
-    },
-    bold: { A: 0x1D4D0, a: 0x1D4EA }
+    normal: { upper: 0x1D49C, lower: 0x1D4B6 },
+    bold: { upper: 0x1D4D0, lower: 0x1D4EA }
   },
+  // Fraktur variants
   fraktur: {
     name: 'Fraktur',
-    normal: { A: 0x1D504, a: 0x1D51E },
-    bold: { A: 0x1D56C, a: 0x1D586 }
+    normal: { upper: 0x1D504, lower: 0x1D51E },
+    bold: { upper: 0x1D56C, lower: 0x1D586 }
   },
+  // Double-struck (only normal)
   doubleStruck: {
     name: 'Double-Struck',
-    normal: { A: 0x1D538, a: 0x1D552, digit: 0x1D7D8 }
+    normal: { upper: 0x1D538, lower: 0x1D552, digit: 0x1D7D8 }
   },
+  // Monospace (only normal)
   monospace: {
     name: 'Monospace',
-    normal: { A: 0x1D670, a: 0x1D68A, digit: 0x1D7F6 }
+    normal: { upper: 0x1D670, lower: 0x1D68A, digit: 0x1D7F6 }
   },
+  // Circled
   circled: {
     name: 'Circled',
-    normal: {
-      A: 0x24B6, a: 0x24D0,
-      specialDigits: { 0: '⓪', 1: 0x2460, 2: 0x2461, 3: 0x2462, 4: 0x2463, 5: 0x2464, 6: 0x2465, 7: 0x2466, 8: 0x2467, 9: 0x2468 }
-    }
+    normal: { upper: 0x24B6, lower: 0x24D0, digitMap: ['⓪','①','②','③','④','⑤','⑥','⑦','⑧','⑨'] }
   },
+  // Circled Negative
   circledNegative: {
     name: 'Circled Negative',
-    normal: {
-      A: 0x1F150, a: 0x1F150,
-      specialDigits: { 0: '⓿', 1: 0x2776, 2: 0x2777, 3: 0x2778, 4: 0x2779, 5: 0x277A, 6: 0x277B, 7: 0x277C, 8: 0x277D, 9: 0x277E }
-    }
+    normal: { upper: 0x1F150, lower: 0x1F150, digitMap: ['⓿','❶','❷','❸','❹','❺','❻','❼','❽','❾'] }
   },
+  // Squared
   squared: {
     name: 'Squared',
-    normal: { A: 0x1F130, a: 0x1F130 }
+    normal: { upper: 0x1F130, lower: 0x1F130 }
   },
+  // Squared Negative
   squaredNegative: {
     name: 'Squared Negative',
-    normal: { A: 0x1F170, a: 0x1F170 }
+    normal: { upper: 0x1F170, lower: 0x1F170 }
   },
+  // Fullwidth
   fullwidth: {
     name: 'Fullwidth',
-    normal: { A: 0xFF21, a: 0xFF41, digit: 0xFF10 }
+    normal: { upper: 0xFF21, lower: 0xFF41, digit: 0xFF10 }
   }
 };
 
-// Text decorations
-const decorations = {
-  underline: (char) => char + '\u0332', // Combining low line
-  strikethrough: (char) => char + '\u0336' // Combining long stroke overlay
-};
+// Build reverse lookup tables for detecting what font/style a character belongs to
+const charToInfo = new Map();
+
+function buildReverseLookup() {
+  for (const [fontKey, font] of Object.entries(fontMappings)) {
+    for (const [variant, mapping] of Object.entries(font)) {
+      if (variant === 'name' || !mapping) continue;
+
+      // Map uppercase letters
+      if (mapping.upper) {
+        for (let i = 0; i < 26; i++) {
+          const code = mapping.upper + i;
+          charToInfo.set(code, { font: fontKey, variant, baseChar: String.fromCharCode(65 + i) });
+        }
+      }
+
+      // Map lowercase letters
+      if (mapping.lower) {
+        for (let i = 0; i < 26; i++) {
+          const code = mapping.lower + i;
+          charToInfo.set(code, { font: fontKey, variant, baseChar: String.fromCharCode(97 + i) });
+        }
+      }
+
+      // Map digits
+      if (mapping.digit) {
+        for (let i = 0; i < 10; i++) {
+          const code = mapping.digit + i;
+          charToInfo.set(code, { font: fontKey, variant, baseChar: String.fromCharCode(48 + i) });
+        }
+      }
+
+      // Map special digit arrays
+      if (mapping.digitMap) {
+        for (let i = 0; i < mapping.digitMap.length; i++) {
+          const code = mapping.digitMap[i].codePointAt(0);
+          charToInfo.set(code, { font: fontKey, variant, baseChar: String.fromCharCode(48 + i) });
+        }
+      }
+    }
+  }
+}
+
+buildReverseLookup();
 
 /**
- * Transform text with font and styles
- * @param {string} text - The text to transform
- * @param {string} fontKey - The base font key
- * @param {Object} styles - Style modifiers { bold, italic, underline, strikethrough }
- * @returns {string} - The transformed text
+ * Strip all decorations (underline, strikethrough) from text
+ */
+function stripDecorations(text) {
+  return Array.from(text).filter(char => {
+    const code = char.codePointAt(0);
+    return code !== 0x0332 && code !== 0x0336;
+  }).join('');
+}
+
+/**
+ * Convert styled Unicode text back to plain ASCII
+ */
+export function toPlainText(text) {
+  const stripped = stripDecorations(text);
+  const result = [];
+
+  for (const char of stripped) {
+    const code = char.codePointAt(0);
+    const info = charToInfo.get(code);
+
+    if (info) {
+      result.push(info.baseChar);
+    } else {
+      // Not a styled character, keep as-is
+      result.push(char);
+    }
+  }
+
+  return result.join('');
+}
+
+/**
+ * Detect what styles are applied to text
+ */
+export function detectStyles(text) {
+  if (!text || text.length === 0) {
+    return { bold: false, italic: false, underline: false, strikethrough: false, font: null };
+  }
+
+  let hasUnderline = false;
+  let hasStrikethrough = false;
+  let detectedVariants = new Set();
+  let detectedFont = null;
+
+  for (const char of text) {
+    const code = char.codePointAt(0);
+
+    // Check combining characters
+    if (code === 0x0332) {
+      hasUnderline = true;
+      continue;
+    }
+    if (code === 0x0336) {
+      hasStrikethrough = true;
+      continue;
+    }
+
+    // Check if it's a styled character
+    const info = charToInfo.get(code);
+    if (info) {
+      detectedVariants.add(info.variant);
+      if (!detectedFont) detectedFont = info.font;
+    }
+  }
+
+  // Determine bold/italic from variants
+  const hasBold = detectedVariants.has('bold') || detectedVariants.has('boldItalic');
+  const hasItalic = detectedVariants.has('italic') || detectedVariants.has('boldItalic');
+
+  return {
+    bold: hasBold,
+    italic: hasItalic,
+    underline: hasUnderline,
+    strikethrough: hasStrikethrough,
+    font: detectedFont
+  };
+}
+
+/**
+ * Apply a single character transformation for a given font variant
+ */
+function transformChar(char, mapping) {
+  if (!mapping) return char;
+
+  const code = char.codePointAt(0);
+
+  // Uppercase A-Z
+  if (code >= 65 && code <= 90 && mapping.upper) {
+    return String.fromCodePoint(mapping.upper + (code - 65));
+  }
+
+  // Lowercase a-z
+  if (code >= 97 && code <= 122 && mapping.lower) {
+    return String.fromCodePoint(mapping.lower + (code - 97));
+  }
+
+  // Digits 0-9
+  if (code >= 48 && code <= 57) {
+    if (mapping.digitMap) {
+      return mapping.digitMap[code - 48];
+    }
+    if (mapping.digit) {
+      return String.fromCodePoint(mapping.digit + (code - 48));
+    }
+  }
+
+  return char;
+}
+
+/**
+ * Transform text with the specified font and styles
+ * @param {string} text - Text to transform (should be plain ASCII for best results)
+ * @param {string} fontKey - Font family key
+ * @param {Object} styles - { bold, italic, underline, strikethrough }
  */
 export function transformText(text, fontKey = 'sansSerif', styles = {}) {
-  const font = baseFonts[fontKey];
-  if (!font) return text;
+  // First, convert to plain text to remove any existing styling
+  const plainText = toPlainText(text);
 
-  // Determine which variant to use based on bold/italic combination
+  const font = fontMappings[fontKey];
+  if (!font) return plainText;
+
+  // Determine which variant to use
   let variant = 'normal';
   if (styles.bold && styles.italic && font.boldItalic) {
     variant = 'boldItalic';
@@ -95,121 +251,69 @@ export function transformText(text, fontKey = 'sansSerif', styles = {}) {
     variant = 'italic';
   }
 
-  const variantData = font[variant];
+  const mapping = font[variant];
 
-  let result = Array.from(text).map(char => {
-    // Skip combining characters (they'll be handled separately)
-    const code = char.codePointAt(0);
-    if (code === 0x0332 || code === 0x0336) {
-      return '';
+  // Transform each character
+  let result = '';
+  for (const char of plainText) {
+    let transformed = mapping ? transformChar(char, mapping) : char;
+
+    // Apply decorations character by character
+    // Only apply to non-whitespace characters
+    if (char.trim()) {
+      if (styles.underline) {
+        transformed += COMBINING_UNDERLINE;
+      }
+      if (styles.strikethrough) {
+        transformed += COMBINING_STRIKETHROUGH;
+      }
     }
 
-    // If no variant or variant doesn't exist, return original char
-    if (!variantData) return char;
-
-    // Check for special characters first
-    if (variantData.specialChars && variantData.specialChars[char]) {
-      return String.fromCodePoint(variantData.specialChars[char]);
-    }
-
-    // Check for special digits
-    if (variantData.specialDigits && char >= '0' && char <= '9') {
-      const digitValue = variantData.specialDigits[char];
-      return typeof digitValue === 'string' ? digitValue : String.fromCodePoint(digitValue);
-    }
-
-    // Uppercase letters A-Z
-    if (code >= 65 && code <= 90 && variantData.A) {
-      return String.fromCodePoint(code - 65 + variantData.A);
-    }
-
-    // Lowercase letters a-z
-    if (code >= 97 && code <= 122 && variantData.a) {
-      return String.fromCodePoint(code - 97 + variantData.a);
-    }
-
-    // Digits 0-9
-    if (code >= 48 && code <= 57 && variantData.digit) {
-      return String.fromCodePoint(code - 48 + variantData.digit);
-    }
-
-    return char;
-  }).join('');
-
-  // Apply decorations
-  if (styles.underline) {
-    result = Array.from(result).map(char => decorations.underline(char)).join('');
-  }
-  if (styles.strikethrough) {
-    result = Array.from(result).map(char => decorations.strikethrough(char)).join('');
+    result += transformed;
   }
 
   return result;
 }
 
 /**
- * Detect styles applied to text
- * @param {string} text - The text to analyze
- * @returns {Object} - Detected styles { bold, italic, underline, strikethrough }
+ * Toggle a specific style on text
+ * If the text already has the style, remove it; otherwise add it
+ * @param {string} text - The selected text
+ * @param {string} style - 'bold', 'italic', 'underline', or 'strikethrough'
+ * @param {string} fontKey - Current font to use
  */
-export function detectStyles(text) {
-  if (!text || text.length === 0) {
-    return { bold: false, italic: false, underline: false, strikethrough: false };
-  }
+export function toggleStyle(text, style, fontKey = 'sansSerif') {
+  const currentStyles = detectStyles(text);
+  const newStyles = { ...currentStyles };
 
-  const chars = Array.from(text);
-  let hasBold = false;
-  let hasItalic = false;
-  let hasUnderline = false;
-  let hasStrikethrough = false;
+  // Toggle the specified style
+  newStyles[style] = !currentStyles[style];
 
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
-    const code = char.codePointAt(0);
+  // Use the detected font if available, otherwise use the provided fontKey
+  const effectiveFont = currentStyles.font || fontKey;
 
-    // Check for combining characters
-    if (char === '\u0332') hasUnderline = true;
-    if (char === '\u0336') hasStrikethrough = true;
-
-    // Check for bold ranges (using codePointAt for proper Unicode handling)
-    if ((code >= 0x1D400 && code <= 0x1D433) || // Serif bold (A-Z, a-z)
-        (code >= 0x1D5D4 && code <= 0x1D607) || // Sans-serif bold (A-Z, a-z)
-        (code >= 0x1D4D0 && code <= 0x1D503) || // Script bold
-        (code >= 0x1D56C && code <= 0x1D59F)) { // Fraktur bold
-      hasBold = true;
-    }
-
-    // Check for italic ranges
-    if ((code >= 0x1D434 && code <= 0x1D467) || // Serif italic
-        (code >= 0x1D608 && code <= 0x1D63B)) { // Sans-serif italic
-      hasItalic = true;
-    }
-
-    // Check for bold italic ranges
-    if ((code >= 0x1D468 && code <= 0x1D49B) || // Serif bold italic
-        (code >= 0x1D63C && code <= 0x1D66F)) { // Sans-serif bold italic
-      hasBold = true;
-      hasItalic = true;
-    }
-  }
-
-  return {
-    bold: hasBold,
-    italic: hasItalic,
-    underline: hasUnderline,
-    strikethrough: hasStrikethrough
-  };
+  return transformText(text, effectiveFont, newStyles);
 }
 
 /**
- * Get all available base fonts (for dropdown)
- * @returns {Object} - Object with font keys and names
+ * Apply a font to text, preserving current bold/italic/underline/strikethrough
+ * @param {string} text - The selected text
+ * @param {string} fontKey - The new font to apply
  */
-export function getAvailableFonts() {
-  return Object.keys(baseFonts).reduce((acc, key) => {
-    acc[key] = baseFonts[key].name;
-    return acc;
-  }, {});
+export function applyFont(text, fontKey) {
+  const currentStyles = detectStyles(text);
+  return transformText(text, fontKey, currentStyles);
 }
 
-export default baseFonts;
+/**
+ * Get all available fonts for the dropdown
+ */
+export function getAvailableFonts() {
+  const fonts = {};
+  for (const [key, font] of Object.entries(fontMappings)) {
+    fonts[key] = font.name;
+  }
+  return fonts;
+}
+
+export default fontMappings;
