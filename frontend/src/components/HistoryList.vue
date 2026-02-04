@@ -1,10 +1,10 @@
 <template>
-  <div class="history-list bg-white rounded-lg shadow-lg p-4">
+  <div class="history-list bg-white rounded-xl shadow-lg p-4 border border-surface-200">
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-gray-900">My Drafts</h2>
+      <h2 class="text-xl font-bold text-surface-900">My Drafts</h2>
       <button
         @click="logout"
-        class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+        class="px-4 py-2 text-sm bg-surface-100 text-surface-700 rounded-lg hover:bg-surface-200 transition-colors border border-surface-300"
       >
         Logout
       </button>
@@ -12,13 +12,13 @@
 
     <!-- Loading state -->
     <div v-if="loading" class="text-center py-4">
-      <p class="text-gray-500">Loading...</p>
+      <p class="text-surface-500">Loading...</p>
     </div>
 
     <!-- Empty state -->
     <div v-else-if="histories.length === 0" class="text-center py-8">
-      <p class="text-gray-500">No saved drafts yet</p>
-      <p class="text-sm text-gray-400 mt-2">Create and save your first draft!</p>
+      <p class="text-surface-500">No saved drafts yet</p>
+      <p class="text-sm text-surface-400 mt-2">Create and save your first draft!</p>
     </div>
 
     <!-- History list -->
@@ -26,28 +26,28 @@
       <div
         v-for="history in histories"
         :key="history.id"
-        class="border border-gray-200 rounded-lg p-3 hover:border-blue-500 transition-colors"
+        class="border border-surface-200 rounded-lg p-3 hover:border-primary-500 hover:shadow-md transition-all"
       >
         <div class="flex justify-between items-start">
           <div class="flex-1">
-            <h3 class="font-semibold text-gray-900">{{ history.name }}</h3>
-            <p class="text-xs text-gray-500 mt-1">
+            <h3 class="font-semibold text-surface-900">{{ history.name }}</h3>
+            <p class="text-xs text-surface-500 mt-1">
               {{ formatDate(history.created_at) }}
             </p>
-            <p class="text-sm text-gray-600 mt-2 truncate">
+            <p class="text-sm text-surface-600 mt-2 truncate">
               {{ history.content.substring(0, 100) }}{{ history.content.length > 100 ? '...' : '' }}
             </p>
           </div>
           <div class="flex gap-2 ml-4">
             <button
               @click="$emit('load', history)"
-              class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+              class="px-3 py-1 text-sm bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:shadow-md transition-all"
             >
               Load
             </button>
             <button
               @click="promptDelete(history.id)"
-              class="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
+              class="px-3 py-1 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-md transition-all"
             >
               Delete
             </button>
@@ -57,20 +57,20 @@
     </div>
 
     <!-- Delete Modal -->
-    <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold mb-2">Delete draft?</h3>
-        <p class="text-sm text-gray-600 mb-4">This action cannot be undone.</p>
+    <div v-if="showDeleteModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl border border-surface-200">
+        <h3 class="text-xl font-bold mb-2 text-surface-900">Delete draft?</h3>
+        <p class="text-sm text-surface-600 mb-4">This action cannot be undone.</p>
         <div class="flex gap-3">
           <button
             @click="confirmDelete"
-            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 hover:shadow-lg transition-all"
           >
             Delete
           </button>
           <button
             @click="showDeleteModal = false"
-            class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+            class="flex-1 px-4 py-2 bg-surface-200 text-surface-700 rounded-lg hover:bg-surface-300 transition-colors border border-surface-300"
           >
             Cancel
           </button>

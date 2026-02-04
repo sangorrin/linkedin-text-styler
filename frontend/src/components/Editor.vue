@@ -1,7 +1,7 @@
 <template>
   <div class="editor-container">
     <!-- Main Editor -->
-    <div class="editor-wrapper bg-white border-2 border-gray-300 rounded-lg p-4 min-h-[300px] shadow-sm hover:border-blue-400 transition-colors">
+    <div class="editor-wrapper bg-white border-2 border-surface-200 rounded-xl p-6 min-h-[300px] shadow-lg hover:border-primary-400 transition-all hover:shadow-xl">
       <div
         ref="editor"
         contenteditable="true"
@@ -14,25 +14,25 @@
     </div>
 
     <!-- Preview Pane - LinkedIn Post Style -->
-    <div class="preview-wrapper mt-4 bg-white border border-gray-300 rounded-lg shadow-sm">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-        <h3 class="text-sm font-semibold text-gray-700 flex items-center">
+    <div class="preview-wrapper mt-6 bg-white border border-surface-200 rounded-xl shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-surface-50 to-primary-50/30 border-b border-surface-200">
+        <h3 class="text-sm font-semibold text-surface-800 flex items-center">
           <span class="mr-2">👁️</span> Preview
         </h3>
-        <span class="text-xs text-gray-500">{{ content.length }} characters</span>
+        <span class="text-xs text-surface-600 font-medium">{{ content.length }} characters</span>
       </div>
 
       <!-- LinkedIn Post Mock -->
-      <div class="p-4">
+      <div class="p-6">
         <!-- Profile Header -->
-        <div class="flex items-start gap-3 mb-3">
-          <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+        <div class="flex items-start gap-3 mb-4">
+          <div class="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0 shadow-md">
             {{ companyInitials }}
           </div>
           <div class="flex-1 min-w-0">
-            <div class="font-semibold text-sm text-gray-900">{{ companyName }}</div>
-            <div class="text-xs text-gray-600">{{ followerCount }} followers</div>
-            <div class="flex items-center gap-1 text-xs text-gray-500">
+            <div class="font-semibold text-sm text-surface-900">{{ companyName }}</div>
+            <div class="text-xs text-surface-600">{{ followerCount }} followers</div>
+            <div class="flex items-center gap-1 text-xs text-surface-500">
               <span>1h</span>
               <span>•</span>
               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 16 16">

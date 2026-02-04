@@ -1,17 +1,17 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click.self="$emit('close')">
-    <div class="bg-white rounded-lg shadow-2xl p-6 w-full max-w-2xl mx-4">
-      <h2 class="text-2xl font-bold mb-4 text-gray-800">AI Assistant</h2>
+  <div v-if="isOpen" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" @click.self="$emit('close')">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-2xl mx-4 border border-surface-200">
+      <h2 class="text-2xl font-bold mb-4 text-surface-900">AI Assistant</h2>
 
       <form @submit.prevent="handleGenerate" autocomplete="off" class="space-y-4">
         <!-- LLM Provider, Model, and API Key Row -->
         <div class="flex gap-3">
           <div class="w-1/4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+            <label class="block text-sm font-medium text-surface-700 mb-1">Provider</label>
             <select
               v-model="selectedProvider"
               @change="onProviderChange"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 border border-surface-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic</option>
@@ -21,10 +21,10 @@
           </div>
 
           <div class="w-1/4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Model</label>
+            <label class="block text-sm font-medium text-surface-700 mb-1">Model</label>
             <select
               v-model="selectedModel"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 border border-surface-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               <option
                 v-for="model in availableModels[selectedProvider]"
@@ -37,7 +37,7 @@
           </div>
 
           <div class="flex-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+            <label class="block text-sm font-medium text-surface-700 mb-1">API Key</label>
             <input
               v-model="apiKey"
               type="password"
@@ -45,31 +45,31 @@
               placeholder="Enter your API key"
               autocomplete="one-time-code"
               data-form-type="other"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 border border-surface-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
         </div>
 
         <!-- Prompt Text Area -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Prompt</label>
+          <label class="block text-sm font-medium text-surface-700 mb-1">Prompt</label>
           <textarea
             v-model="prompt"
             placeholder="Describe what you want to write about on LinkedIn..."
             rows="6"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            class="w-full px-3 py-2 border border-surface-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
           ></textarea>
         </div>
 
         <!-- Error Message -->
-        <div v-if="errorMessage" class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded">
+        <div v-if="errorMessage" class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-lg">
           {{ errorMessage }}
         </div>
 
         <!-- Loading State -->
         <div v-if="isLoading" class="flex items-center justify-center py-4">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-          <span class="ml-3 text-gray-600">Generating content...</span>
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+          <span class="ml-3 text-surface-600">Generating content...</span>
         </div>
 
         <!-- Buttons -->
@@ -78,14 +78,14 @@
             type="button"
             @click="$emit('close')"
             :disabled="isLoading"
-            class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 border border-surface-300 rounded-lg text-surface-700 hover:bg-surface-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
             :disabled="!canGenerate || isLoading"
-            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:shadow-lg hover:from-primary-700 hover:to-primary-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Generate
           </button>

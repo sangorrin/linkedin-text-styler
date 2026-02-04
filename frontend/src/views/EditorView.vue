@@ -1,11 +1,14 @@
 <template>
-  <div class="editor-view min-h-screen bg-gray-100">
-    <div class="max-w-4xl mx-auto py-8 px-4">
-      <div class="flex items-start justify-between gap-4 mb-6">
-        <h1 class="text-3xl font-bold text-gray-900">LinkedIn Text Styler</h1>
+  <div class="editor-view min-h-screen bg-gradient-to-br from-surface-50 via-primary-50/30 to-accent-50/20">
+    <div class="max-w-5xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+      <div class="flex items-start justify-between gap-4 mb-8">
+        <div>
+          <h1 class="text-4xl font-bold text-surface-900 mb-2">LinkedIn Text Styler</h1>
+          <p class="text-surface-600">Create professional, styled content for LinkedIn</p>
+        </div>
         <button
           @click="logout"
-          class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+          class="px-5 py-2.5 text-sm font-medium bg-white text-surface-700 rounded-lg hover:bg-surface-50 border border-surface-200 transition-all shadow-sm hover:shadow"
         >
           Logout
         </button>
@@ -42,11 +45,11 @@
       />
 
       <!-- Actions -->
-      <div class="mt-4 flex flex-wrap gap-3">
+      <div class="mt-6 flex flex-wrap gap-3">
         <button
           @click="showSaveModal = true"
           :disabled="!editorHasContent"
-          class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+          class="px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-md hover:shadow-lg disabled:from-surface-300 disabled:to-surface-300 disabled:cursor-not-allowed font-medium"
         >
           💾 Save Draft
         </button>
@@ -58,7 +61,7 @@
         <button
           @click="showClearModal = true"
           :disabled="!editorHasContent"
-          class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+          class="px-6 py-3 bg-white text-surface-700 rounded-lg hover:bg-surface-50 transition-all border border-surface-300 shadow-sm hover:shadow disabled:bg-surface-100 disabled:cursor-not-allowed font-medium"
         >
           🗑️ Clear
         </button>
@@ -71,27 +74,27 @@
     </div>
 
     <!-- Save Modal -->
-    <div v-if="showSaveModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold mb-4">Save Draft</h3>
+    <div v-if="showSaveModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+        <h3 class="text-2xl font-bold mb-6 text-surface-900">Save Draft</h3>
         <input
           v-model="draftName"
           type="text"
           placeholder="Enter draft name (e.g., 'Job Post 1')"
-          class="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          class="w-full px-4 py-3 border border-surface-300 rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           @keyup.enter="saveDraft"
         />
         <div class="flex gap-3">
           <button
             @click="saveDraft"
             :disabled="!draftName || saving"
-            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400"
+            class="flex-1 px-5 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-md hover:shadow-lg disabled:from-surface-300 disabled:to-surface-300 font-medium"
           >
             {{ saving ? 'Saving...' : 'Save' }}
           </button>
           <button
             @click="showSaveModal = false"
-            class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+            class="flex-1 px-5 py-3 bg-white text-surface-700 border border-surface-300 rounded-lg hover:bg-surface-50 transition-all font-medium"
           >
             Cancel
           </button>
@@ -100,20 +103,20 @@
     </div>
 
     <!-- Clear Modal -->
-    <div v-if="showClearModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold mb-2">Clear content?</h3>
-        <p class="text-sm text-gray-600 mb-4">This will remove all text from the editor.</p>
+    <div v-if="showClearModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+        <h3 class="text-2xl font-bold mb-3 text-surface-900">Clear content?</h3>
+        <p class="text-surface-600 mb-6">This will remove all text from the editor.</p>
         <div class="flex gap-3">
           <button
             @click="confirmClear"
-            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+            class="flex-1 px-5 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-all shadow-md hover:shadow-lg font-medium"
           >
             Clear
           </button>
           <button
             @click="showClearModal = false"
-            class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
+            class="flex-1 px-5 py-3 bg-white text-surface-700 border border-surface-300 rounded-lg hover:bg-surface-50 transition-all font-medium"
           >
             Cancel
           </button>

@@ -1,10 +1,10 @@
 <template>
-  <div class="editor-toolbar bg-white border-2 border-gray-300 rounded-lg p-3 mb-4 shadow-sm">
+  <div class="editor-toolbar bg-white border-2 border-surface-200 rounded-xl p-4 mb-6 shadow-lg">
     <div class="flex flex-wrap gap-2 items-center">
 
       <!-- Saved Drafts Dropdown -->
       <Menu as="div" class="relative">
-        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1">
+        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1 hover:bg-surface-50 rounded-lg transition-colors">
           <span>Saved drafts</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -12,7 +12,7 @@
         </MenuButton>
         <MenuItems class="absolute left-0 mt-1 w-64 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-96 overflow-y-auto">
           <div v-if="draftsLoading" class="px-4 py-3 text-sm text-gray-500">Loading drafts...</div>
-          <div v-else-if="drafts.length === 0" class="px-4 py-3 text-sm text-gray-500">
+          <div v-else-if="drafts.length === 0" class="px-4 py-3 text-sm text-surface-500">
             No saved drafts yet
           </div>
           <template v-else>
@@ -20,13 +20,13 @@
               <button
                 @click="selectDraft(draft); close()"
                 :class="[
-                  'w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2',
-                  active ? 'bg-blue-50' : ''
+                  'w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2 transition-colors',
+                  active ? 'bg-primary-50' : ''
                 ]"
                 :title="draft.name"
               >
                 <span class="truncate">{{ truncateDraftTitle(draft.name) }}</span>
-                <span class="text-xs text-gray-400">Load</span>
+                <span class="text-xs text-surface-400">Load</span>
               </button>
             </MenuItem>
           </template>
@@ -35,19 +35,19 @@
 
       <!-- Font Family Dropdown -->
       <Menu as="div" class="relative">
-        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1">
+        <MenuButton class="toolbar-button px-3 py-2 text-sm font-medium flex items-center gap-1 hover:bg-surface-50 rounded-lg transition-colors">
           <span>{{ selectedFont }}</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
           </svg>
         </MenuButton>
-        <MenuItems class="absolute left-0 mt-1 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-96 overflow-y-auto">
+        <MenuItems class="absolute left-0 mt-1 w-48 bg-white border border-surface-200 rounded-xl shadow-lg z-10 max-h-96 overflow-y-auto">
           <MenuItem v-for="(name, key) in fonts" :key="key" v-slot="{ active }">
             <button
               @click="applyFont(key)"
               :class="[
-                'w-full text-left px-4 py-2 text-sm',
-                active ? 'bg-blue-50' : ''
+                'w-full text-left px-4 py-2 text-sm transition-colors',
+                active ? 'bg-primary-50' : ''
               ]"
             >
               {{ fontLabel(name, key) }}
@@ -62,39 +62,39 @@
       <div class="flex gap-1">
         <button
           @click="$emit('toggle-bold')"
-          :class="['px-3 py-2 text-sm font-bold border rounded transition-colors',
-            isBold ? 'bg-blue-500 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100']"
+          :class="['px-3 py-2 text-sm font-bold border rounded-lg transition-all',
+            isBold ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white border-primary-600 shadow-md' : 'bg-white text-surface-700 border-surface-300 hover:bg-surface-50']"
           title="Bold"
         >
           B
         </button>
         <button
           @click="$emit('toggle-italic')"
-          :class="['px-3 py-2 text-sm italic border rounded transition-colors',
-            isItalic ? 'bg-blue-500 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100']"
+          :class="['px-3 py-2 text-sm italic border rounded-lg transition-all',
+            isItalic ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white border-primary-600 shadow-md' : 'bg-white text-surface-700 border-surface-300 hover:bg-surface-50']"
           title="Italic"
         >
           I
         </button>
         <button
           @click="$emit('toggle-underline')"
-          :class="['px-3 py-2 text-sm underline border rounded transition-colors',
-            isUnderline ? 'bg-blue-500 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100']"
+          :class="['px-3 py-2 text-sm underline border rounded-lg transition-all',
+            isUnderline ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white border-primary-600 shadow-md' : 'bg-white text-surface-700 border-surface-300 hover:bg-surface-50']"
           title="Underline"
         >
           U
         </button>
         <button
           @click="$emit('toggle-strikethrough')"
-          :class="['px-3 py-2 text-sm line-through border rounded transition-colors',
-            isStrikethrough ? 'bg-blue-500 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100']"
+          :class="['px-3 py-2 text-sm line-through border rounded-lg transition-all',
+            isStrikethrough ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white border-primary-600 shadow-md' : 'bg-white text-surface-700 border-surface-300 hover:bg-surface-50']"
           title="Strikethrough"
         >
           S
         </button>
       </div>
 
-      <div class="w-px h-6 bg-gray-300"></div>
+      <div class="w-px h-6 bg-surface-300"></div>
 
       <!-- Text Alignment -->
       <button
@@ -165,7 +165,7 @@
                   v-for="icon in linkedInIcons"
                   :key="icon.emoji"
                   @click="insertIcon(icon.emoji)"
-                  class="text-2xl hover:bg-blue-50 rounded p-1 transition-colors"
+                  class="text-2xl hover:bg-primary-50 rounded p-1 transition-colors"
                   :title="icon.name"
                 >
                   {{ icon.emoji }}
@@ -181,28 +181,28 @@
         </div>
       </div>
 
-      <div class="w-px h-6 bg-gray-300"></div>
+      <div class="w-px h-6 bg-surface-300"></div>
 
       <!-- List Items Dropdown -->
       <Menu as="div" class="relative">
         <MenuButton class="toolbar-icon-button" title="Insert List Item">
           {{ listItems[0].char }}
         </MenuButton>
-        <MenuItems class="absolute left-0 mt-1 bg-gray-100 border border-gray-200 rounded-lg shadow-lg z-10 p-2 max-h-80 overflow-y-auto">
+        <MenuItems class="absolute left-0 mt-1 bg-white border border-surface-200 rounded-xl shadow-lg z-10 p-2 max-h-80 overflow-y-auto">
           <MenuItem v-for="item in listItems" :key="item.char" v-slot="{ close }">
             <button
               @click="insertListItem(item.char); close()"
-              class="flex items-center gap-3 w-full text-left px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+              class="flex items-center gap-3 w-full text-left px-3 py-2 bg-white hover:bg-primary-50 rounded-lg transition-colors"
               type="button"
             >
               <span class="text-xl w-6 text-center">{{ item.char }}</span>
-              <span class="text-sm text-gray-700">{{ item.name }}</span>
+              <span class="text-sm text-surface-700">{{ item.name }}</span>
             </button>
           </MenuItem>
         </MenuItems>
       </Menu>
 
-      <div class="w-px h-6 bg-gray-300"></div>
+      <div class="w-px h-6 bg-surface-300"></div>
 
       <!-- AI Assistant -->
       <button
@@ -214,7 +214,7 @@
         ✨
       </button>
 
-      <div class="w-px h-6 bg-gray-300"></div>
+      <div class="w-px h-6 bg-surface-300"></div>
 
       <!-- Image Upload -->
       <button
@@ -462,14 +462,14 @@ export default {
 
 <style scoped>
 .toolbar-button {
-  @apply border border-gray-300 rounded bg-white hover:bg-gray-50 transition-colors;
+  @apply border border-surface-300 rounded-lg bg-white hover:bg-surface-50 transition-all;
 }
 
 .toolbar-icon-button {
-  @apply w-8 h-8 flex items-center justify-center border border-gray-300 rounded bg-white hover:bg-gray-50 transition-colors text-sm font-medium;
+  @apply w-8 h-8 flex items-center justify-center border border-surface-300 rounded-lg bg-white hover:bg-surface-50 transition-all text-sm font-medium shadow-sm hover:shadow-md;
 }
 
 .toolbar-icon-button.active {
-  @apply bg-blue-100 border-blue-400;
+  @apply bg-gradient-to-r from-primary-100 to-primary-50 border-primary-400 shadow-md;
 }
 </style>

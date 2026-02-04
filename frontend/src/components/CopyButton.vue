@@ -2,7 +2,7 @@
   <button
     @click="handleCopy"
     :disabled="!hasContent"
-    class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all disabled:bg-gray-400 disabled:cursor-not-allowed relative overflow-hidden"
+    class="px-6 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:shadow-lg hover:from-primary-700 hover:to-primary-800 transition-all disabled:bg-surface-400 disabled:cursor-not-allowed relative overflow-hidden"
     :class="{ 'scale-95': copying }"
   >
     <span v-if="!copied">📋 Copy to Clipboard</span>
