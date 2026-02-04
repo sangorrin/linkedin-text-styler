@@ -98,10 +98,14 @@ export function transformText(text, fontKey = 'sansSerif', styles = {}) {
   const variantData = font[variant];
 
   let result = Array.from(text).map(char => {
+    // Skip combining characters (they'll be handled separately)
+    const code = char.codePointAt(0);
+    if (code === 0x0332 || code === 0x0336) {
+      return '';
+    }
+
     // If no variant or variant doesn't exist, return original char
     if (!variantData) return char;
-
-    const code = char.charCodeAt(0);
 
     // Check for special characters first
     if (variantData.specialChars && variantData.specialChars[char]) {

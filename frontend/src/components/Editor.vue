@@ -208,22 +208,50 @@ export default {
     },
 
     toggleBold() {
-      this.currentStyles.bold = !this.currentStyles.bold;
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString() : '';
+      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
+
+      this.currentStyles = {
+        ...currentStyles,
+        bold: !currentStyles.bold
+      };
       this.applyFormatting();
     },
 
     toggleItalic() {
-      this.currentStyles.italic = !this.currentStyles.italic;
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString() : '';
+      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
+
+      this.currentStyles = {
+        ...currentStyles,
+        italic: !currentStyles.italic
+      };
       this.applyFormatting();
     },
 
     toggleUnderline() {
-      this.currentStyles.underline = !this.currentStyles.underline;
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString() : '';
+      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
+
+      this.currentStyles = {
+        ...currentStyles,
+        underline: !currentStyles.underline
+      };
       this.applyFormatting();
     },
 
     toggleStrikethrough() {
-      this.currentStyles.strikethrough = !this.currentStyles.strikethrough;
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString() : '';
+      const currentStyles = selectedText ? detectStyles(selectedText) : { bold: false, italic: false, underline: false, strikethrough: false };
+
+      this.currentStyles = {
+        ...currentStyles,
+        strikethrough: !currentStyles.strikethrough
+      };
       this.applyFormatting();
     },
 
