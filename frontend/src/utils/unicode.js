@@ -73,6 +73,39 @@ const fontMappings = {
   }
 };
 
+// Complete character maps for fonts with gaps
+// Script uppercase has many gaps, so we use a complete map
+const SCRIPT_UPPER_MAP = {
+  'A': 0x1D49C, 'B': 0x212C, 'C': 0x1D49E, 'D': 0x1D49F,
+  'E': 0x2130, 'F': 0x2131, 'G': 0x1D4A2, 'H': 0x210B,
+  'I': 0x2110, 'J': 0x1D4A5, 'K': 0x1D4A6, 'L': 0x2112,
+  'M': 0x2133, 'N': 0x1D4A9, 'O': 0x1D4AA, 'P': 0x1D4AB,
+  'Q': 0x1D4AC, 'R': 0x211B, 'S': 0x1D4AE, 'T': 0x1D4AF,
+  'U': 0x1D4B0, 'V': 0x1D4B1, 'W': 0x1D4B2, 'X': 0x1D4B3,
+  'Y': 0x1D4B4, 'Z': 0x1D4B5
+};
+
+// Script lowercase also has gaps
+const SCRIPT_LOWER_MAP = {
+  'a': 0x1D4B6, 'b': 0x1D4B7, 'c': 0x1D4B8, 'd': 0x1D4B9,
+  'e': 0x212F, 'f': 0x1D4BB, 'g': 0x210A, 'h': 0x1D4BD,
+  'i': 0x1D4BE, 'j': 0x1D4BF, 'k': 0x1D4C0, 'l': 0x1D4C1,
+  'm': 0x1D4C2, 'n': 0x1D4C3, 'o': 0x2134, 'p': 0x1D4C5,
+  'q': 0x1D4C6, 'r': 0x1D4C7, 's': 0x1D4C8, 't': 0x1D4C9,
+  'u': 0x1D4CA, 'v': 0x1D4CB, 'w': 0x1D4CC, 'x': 0x1D4CD,
+  'y': 0x1D4CE, 'z': 0x1D4CF
+};
+
+// Special character exceptions for Fraktur font (gaps in Unicode)
+const FRAKTUR_EXCEPTIONS = {
+  // Uppercase exceptions
+  'C': 0x212D, // ℭ
+  'H': 0x210C, // ℌ
+  'I': 0x2111, // ℑ
+  'R': 0x211C, // ℜ
+  'Z': 0x2128  // ℨ
+};
+
 // Build reverse lookup tables for detecting what font/style a character belongs to
 const charToInfo = new Map();
 
@@ -113,6 +146,19 @@ function buildReverseLookup() {
         }
       }
     }
+  }
+
+  // Add Script complete character maps
+  for (const [char, code] of Object.entries(SCRIPT_UPPER_MAP)) {
+    charToInfo.set(code, { font: 'script', variant: 'normal', baseChar: char });
+  }
+  for (const [char, code] of Object.entries(SCRIPT_LOWER_MAP)) {
+    charToInfo.set(code, { font: 'script', variant: 'normal', baseChar: char });
+  }
+
+  // Add Fraktur exceptions
+  for (const [char, code] of Object.entries(FRAKTUR_EXCEPTIONS)) {
+    charToInfo.set(code, { font: 'fraktur', variant: 'normal', baseChar: char });
   }
 }
 
@@ -200,10 +246,25 @@ export function detectStyles(text) {
 /**
  * Apply a single character transformation for a given font variant
  */
-function transformChar(char, mapping) {
+function transformChar(char, mapping, fontKey, variant) {
   if (!mapping) return char;
 
   const code = char.codePointAt(0);
+
+  // Handle Script font with complete character maps (due to Unicode gaps)
+  if (fontKey === 'script' && variant === 'normal') {
+    if (SCRIPT_UPPER_MAP[char]) {
+      return String.fromCodePoint(SCRIPT_UPPER_MAP[char]);
+    }
+    if (SCRIPT_LOWER_MAP[char]) {
+      return String.fromCodePoint(SCRIPT_LOWER_MAP[char]);
+    }
+  }
+
+  // Handle Fraktur font exceptions
+  if (fontKey === 'fraktur' && variant === 'normal' && FRAKTUR_EXCEPTIONS[char]) {
+    return String.fromCodePoint(FRAKTUR_EXCEPTIONS[char]);
+  }
 
   // Uppercase A-Z
   if (code >= 65 && code <= 90 && mapping.upper) {
@@ -256,7 +317,7 @@ export function transformText(text, fontKey = 'sansSerif', styles = {}) {
   // Transform each character
   let result = '';
   for (const char of plainText) {
-    let transformed = mapping ? transformChar(char, mapping) : char;
+    let transformed = mapping ? transformChar(char, mapping, fontKey, variant) : char;
 
     // Apply decorations character by character
     // Only apply to non-whitespace characters
@@ -277,32 +338,35 @@ export function transformText(text, fontKey = 'sansSerif', styles = {}) {
 
 /**
  * Toggle a specific style on text
- * If the text already has the style, remove it; otherwise add it
+ * Strips all existing styles, then applies only the requested style
  * @param {string} text - The selected text
  * @param {string} style - 'bold', 'italic', 'underline', or 'strikethrough'
  * @param {string} fontKey - Current font to use
  */
 export function toggleStyle(text, style, fontKey = 'sansSerif') {
-  const currentStyles = detectStyles(text);
-  const newStyles = { ...currentStyles };
+  // Start fresh: convert to plain text first
+  const plainText = toPlainText(text);
 
-  // Toggle the specified style
-  newStyles[style] = !currentStyles[style];
+  // Apply only the requested style
+  const newStyles = {
+    bold: style === 'bold',
+    italic: style === 'italic',
+    underline: style === 'underline',
+    strikethrough: style === 'strikethrough'
+  };
 
-  // Use the detected font if available, otherwise use the provided fontKey
-  const effectiveFont = currentStyles.font || fontKey;
-
-  return transformText(text, effectiveFont, newStyles);
+  return transformText(plainText, fontKey, newStyles);
 }
 
 /**
- * Apply a font to text, preserving current bold/italic/underline/strikethrough
+ * Apply a font to text, stripping all existing styles
  * @param {string} text - The selected text
  * @param {string} fontKey - The new font to apply
  */
 export function applyFont(text, fontKey) {
-  const currentStyles = detectStyles(text);
-  return transformText(text, fontKey, currentStyles);
+  // Start fresh: convert to plain text first, then apply only the font
+  const plainText = toPlainText(text);
+  return transformText(plainText, fontKey, {});
 }
 
 /**
