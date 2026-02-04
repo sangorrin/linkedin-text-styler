@@ -205,36 +205,36 @@ export default {
     insertItemizer(itemData) {
       this.$refs.editor.focus();
 
-      // Use the saved selection text since the selection gets cleared when clicking the button
-      const selectedText = this.savedSelectionText;
-      const hasSelection = selectedText && selectedText.length > 0;
+      // List of common itemizer patterns to detect
+      const itemizers = ['•', '◦', '▪', '▫', '‣', '⁃', '✓', '✔', '☑', '☐', '☒', '✗', '✘',
+                         '→', '⇒', '➔', '➜', '➤', '⦿', '◉', '○', '●', '◆', '◇', '★', '☆'];
+      const numberedPattern = /^\d+\.\s/;
 
-      if (hasSelection && selectedText.includes('\n')) {
-        // Multi-line selection: apply itemizer to each line
-        const lines = selectedText.split('\n');
-        let newText = '';
-
-        lines.forEach((line, index) => {
-          if (line.trim() || index < lines.length - 1) {
-            if (itemData.isNumbered) {
-              // For numbered lists, increment the number for each line
-              newText += `${index + 1}. ${line}${index < lines.length - 1 ? '\n' : ''}`;
-            } else {
-              // For other itemizers, use the same character
-              newText += `${itemData.char} ${line}${index < lines.length - 1 ? '\n' : ''}`;
-            }
+      // Function to remove existing itemizer from a line
+      const removeExistingItemizer = (line) => {
+        const trimmed = line.trimStart();
+        // Check for numbered list
+        if (numberedPattern.test(trimmed)) {
+          return line.replace(/^\s*\d+\.\s/, '');
+        }
+        // Check for character itemizers
+        for (const itemizer of itemizers) {
+          if (trimmed.startsWith(itemizer + ' ')) {
+            return line.replace(new RegExp(`^\\s*${itemizer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s`), '');
           }
-        });
+        }
+        return line;
+      };
 
-        // Replace entire editor content with itemized text
-        this.$refs.editor.innerText = newText;
-        // Clear saved selection
-        this.savedSelectionText = '';
-      } else {
-        // Single line or no selection: insert at cursor
+      // Get the full editor content
+      const fullContent = this.$refs.editor.innerText;
+      const allLines = fullContent.split('\n');
+
+      // Get selected text
+      let selectedText = this.savedSelectionText;
+      if (!selectedText || selectedText.length === 0) {
+        // No selection, insert at cursor
         const prefix = itemData.isNumbered ? '1. ' : `${itemData.char} `;
-
-        // Create a new range at the end of content
         const range = document.createRange();
         const editor = this.$refs.editor;
 
@@ -247,15 +247,59 @@ export default {
 
         const textNode = document.createTextNode(`\n${prefix}`);
         range.insertNode(textNode);
-
-        // Move cursor after the itemizer
         range.setStartAfter(textNode);
         range.setEndAfter(textNode);
+
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
+
+        this.updateContent();
+        this.saveSelection();
+        return;
       }
 
+      // Find which lines are selected by matching the selected text
+      const selectedLines = selectedText.split('\n').filter(line => line.length > 0 || selectedText.trim().length === 0);
+
+      // Find the first non-empty selected line to use as anchor
+      const firstNonEmpty = selectedLines.find(line => line.trim().length > 0);
+      if (!firstNonEmpty) {
+        return; // Nothing to itemize
+      }
+
+      const startLineIndex = allLines.findIndex(line => line.trim() === firstNonEmpty.trim());
+
+      if (startLineIndex === -1) {
+        // Couldn't find match, do nothing
+        return;
+      }
+
+      this.applyItemizerToLines(allLines, startLineIndex, selectedLines.length, itemData, removeExistingItemizer);
+    },
+
+    applyItemizerToLines(allLines, startIndex, count, itemData, removeExistingItemizer) {
+      // Apply itemizer only to selected lines
+      for (let i = 0; i < count; i++) {
+        const lineIndex = startIndex + i;
+        if (lineIndex < allLines.length) {
+          let line = allLines[lineIndex];
+
+          // Remove existing itemizer if present
+          line = removeExistingItemizer(line);
+
+          // Add new itemizer
+          if (itemData.isNumbered) {
+            allLines[lineIndex] = `${i + 1}. ${line}`;
+          } else {
+            allLines[lineIndex] = `${itemData.char} ${line}`;
+          }
+        }
+      }
+
+      // Update editor with modified content
+      this.$refs.editor.innerText = allLines.join('\n');
+      this.savedSelectionText = '';
       this.updateContent();
       this.saveSelection();
     },
