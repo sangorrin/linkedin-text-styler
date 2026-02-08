@@ -1,0 +1,67 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# CI/CD
+.github
+
+# Documentation
+README.md
+*.md
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+dist
+build
+*.egg
+
+# Virtual environments
+venv
+env
+ENV
+
+# IDEs
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.sqlite3
+db.sqlite3
+postgres_data
+
+# Development
+.env
+.env.local
+docker-compose.yml
+Dockerfile
+
+# Node/Frontend (if building from root)
+frontend/node_modules
+frontend/dist
+frontend/.vite
+
+# Static/Media (collected during build)
+staticfiles
+mediafiles
+
+# Logs
+*.log
+
+# Test
+.coverage
+htmlcov
+.pytest_cache
+.tox

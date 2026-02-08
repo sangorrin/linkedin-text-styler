@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000';
+// Dynamically set API base URL based on environment
+const API_BASE_URL = window.location.origin === 'http://localhost:5173'
+  ? 'http://localhost:8000'  // Development
+  : window.location.origin;   // Production (same origin)
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

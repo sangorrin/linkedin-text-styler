@@ -427,6 +427,333 @@ All features are fully implemented and tested.
 - Touch-friendly button sizes
 - Adaptive navigation
 
+## � Production Deployment (Fly.io)
+
+This section covers deploying the LinkedIn Text Styler to production on [Fly.io](https://fly.io) with PostgreSQL.
+
+### Prerequisites
+
+1. **Fly.io Account**: Sign up at https://fly.io/app/sign-up
+2. **Fly CLI**: Install flyctl
+   ```bash
+   # macOS
+   brew install flyctl
+
+   # Linux
+   curl -L https://fly.io/install.sh | sh
+
+   # Windows
+   iwr https://fly.io/install.ps1 -useb | iex
+   ```
+3. **Login to Fly.io**:
+   ```bash
+   flyctl auth login
+   ```
+
+### Initial Setup (One-Time)
+
+#### 1. Create PostgreSQL Database
+
+```bash
+# Create a PostgreSQL cluster (free tier)
+flyctl postgres create --name linkedin-styler-db --region sjc
+
+# Follow the prompts:
+# - Configuration: Development - Single node, 1x shared CPU, 256MB RAM, 1GB disk (FREE)
+# - Scale single node pg to zero after one hour? No
+```
+
+#### 2. Create Fly.io App
+
+```bash
+# Create the app
+flyctl apps create linkedin-text-styler
+```
+
+#### 3. Attach PostgreSQL Database
+
+```bash
+# Attach the database to your app
+flyctl postgres attach linkedin-styler-db --app linkedin-text-styler
+
+# This automatically sets the DATABASE_URL secret
+```
+
+#### 4. Set Environment Secrets
+
+```bash
+# Generate a secure random secret key
+openssl rand -base64 32
+
+# Set secrets on Fly.io (replace SECRET_KEY with the output above)
+flyctl secrets set \
+  SECRET_KEY="secretkey" \
+  DEBUG="True" \
+  ALLOWED_HOSTS="linkedin-text-styler.fly.dev" \
+  CORS_ALLOWED_ORIGINS="https://linkedin-text-styler.fly.dev" \
+  CSRF_TRUSTED_ORIGINS="https://linkedin-text-styler.fly.dev" \
+  --app linkedin-text-styler
+```
+
+**Note**: The frontend is served from the same domain, so CORS matches ALLOWED_HOSTS.
+
+#### 5. Deploy
+
+```bash
+# Deploy your app (builds frontend + backend in one container)
+cd ..
+flyctl deploy
+
+# Wait for deployment to complete (may take 2-3 minutes for first deploy)
+# Visit: https://linkedin-text-styler.fly.dev/
+```
+
+The deployment will:
+1. Build the Vue frontend (`npm run build`)
+2. Install Python dependencies
+3. Collect static files
+4. Run database migrations
+5. Start gunicorn server
+
+#### 6. Verify Deployment
+
+```bash
+# Check app status
+flyctl status
+
+# View logs
+flyctl logs
+
+# Test the app
+open https://linkedin-text-styler.fly.dev/
+```
+
+### Updating Your Deployment
+
+#### Manual Deployment
+
+```bash
+# Deploy latest changes
+flyctl deploy
+
+# Force rebuild
+flyctl deploy --force-rebuild
+```
+
+#### Automatic Deployment (GitHub Actions)
+
+The repository includes [.github/workflows/fly-deploy.yaml](.github/workflows/fly-deploy.yaml) for automatic deployments.
+
+**Setup:**
+
+1. **Get your Fly.io API Token**:
+   ```bash
+   flyctl auth token
+   ```
+
+2. **Add to GitHub Secrets**:
+   - Go to your GitHub repo → Settings → Secrets and variables → Actions
+   - Click "New repository secret"
+   - Name: `FLY_API_TOKEN`
+   - Value: (paste your token)
+
+3. **Push to main branch**:
+   ```bash
+   git add .
+   git commit -m "Deploy to Fly.io"
+   git push origin main
+   ```
+
+The workflow automatically deploys on every push to `main` branch.
+
+### Database Management
+
+#### Run Migrations
+
+```bash
+# Migrations run automatically on deploy via release_command
+# To run manually:
+flyctl ssh console
+python manage.py migrate
+```
+
+#### Create Superuser
+
+```bash
+flyctl ssh console
+python manage.py createsuperuser
+```
+
+#### Access Django Admin
+
+Visit: `https://linkedin-text-styler.fly.dev/admin/`
+
+#### Database Console
+
+```bash
+# Connect to PostgreSQL
+flyctl postgres connect -a linkedin-styler-db
+
+# Run SQL commands
+\dt  # List tables
+\q   # Quit
+```
+
+### Monitoring & Debugging
+
+#### View Logs
+
+```bash
+# Real-time logs
+flyctl logs
+
+# Historical logs
+flyctl logs --limit 200
+```
+
+#### Check Status
+
+```bash
+flyctl status
+flyctl info
+```
+
+#### SSH Access
+
+```bash
+flyctl ssh console
+```
+
+### Environment Variables Reference
+
+Set these using `flyctl secrets set KEY="value"`:
+
+**Required:**
+- `SECRET_KEY` - Django secret key (generate with Python command above)
+- `DEBUG` - Set to `False` in production
+- `ALLOWED_HOSTS` - Your Fly.io domain (e.g., `linkedin-text-styler.fly.dev`)
+- `DATABASE_URL` - Automatically set by Fly.io when database is attached
+
+**Recommended:**
+- `CORS_ALLOWED_ORIGINS` - Your app domain (same as ALLOWED_HOSTS since frontend is served from same VM)
+- `CSRF_TRUSTED_ORIGINS` - Your Fly.io domain
+
+**Optional (with defaults in settings.py):**
+- Security settings (SSL, HSTS, cookies)
+- JWT token lifetimes
+
+### Cost Estimation
+
+Fly.io pricing (as of 2026):
+- **App VM**: Free tier (shared-cpu-1x, 256MB) available
+- **Database**: FREE (unmanaged Postgres - Development configuration)
+- **Bandwidth**: 100GB/month free
+
+**Total: FREE** for development with unmanaged Postgres
+
+### Troubleshooting
+
+#### Database Connection Issues
+
+```bash
+# List postgres clusters
+flyctl postgres list
+
+# Verify DATABASE_URL is set
+flyctl secrets list
+
+# If needed, re-attach the database
+flyctl postgres attach linkedin-styler-db
+```
+
+#### Static Files Not Loading
+
+```bash
+# Rebuild with static files
+flyctl deploy --force-rebuild
+
+# Verify whitenoise is installed
+flyctl ssh console
+pip list | grep whitenoise
+```
+
+#### App Won't Start
+
+```bash
+# Check logs
+flyctl logs
+
+# Common issues:
+# - Missing environment variables
+# - Database migration failures
+# - Incorrect ALLOWED_HOSTS
+```
+
+#### 502 Bad Gateway
+
+- Check if app is running: `flyctl status`
+- View logs: `flyctl logs`
+- Restart: `flyctl apps restart`
+
+### Security Checklist
+
+Before deploying to production:
+
+- [ ] Generate new `SECRET_KEY` (don't use default)
+- [ ] Set `DEBUG=False`
+- [ ] Configure `ALLOWED_HOSTS` to your fly.dev domain only
+- [ ] Set `CORS_ALLOWED_ORIGINS` to match your app URL
+- [ ] Configure `CSRF_TRUSTED_ORIGINS` to match your app URL
+- [ ] Verify health check endpoint works
+- [ ] Test authentication flows on production
+- [ ] Confirm frontend routes work (Vue Router)
+
+### Maintenance
+
+#### Update Dependencies
+
+```baView Logs
+
+```bash
+# Real-time logs
+flyctl logs
+
+# Check last 200 lines
+flyctl logs --limit 200
+```
+
+#### Update Dependencies
+
+```bash
+# Update requirements.txt or package.json
+# Then redeploy
+flyctl deploy
+```
+
+#### Restart App
+
+```bash
+flyctl apps restart
+#### Backup Database
+
+```bash
+# List and manage backups
+flyctl postgres backup list -a linkedin-styler-db
+flyctl postgres backup create -a linkedin-styler-db
+```
+
+#### Delete App
+
+```bash
+# Delete app (careful!)
+flyctl apps destroy linkedin-text-styler
+
+# Delete database (careful!)
+flyctl apps destroy linkedin-styler-db
+```
+
+
+---
 ## 🔮 Future Enhancement Ideas
 
 - **Dark mode** toggle
